@@ -78,10 +78,6 @@
   .fmt-btn.on{background:var(--accent); color:#fff; border-color:var(--accent); font-weight:bold;}
   .main{flex:1; padding:26px; overflow:auto; display:flex; justify-content:center; position:relative;}
   .sheet{background:var(--paper); color:#111; width:210mm; min-height:297mm; border:2px solid #000; font-size:12px; position:relative; display:flex; flex-direction:column;}
-  .sheet:not(.vertical) { width: 297mm; min-height: 210mm; }
-  .sheet:not(.vertical) .body-row{display:flex; flex-direction:row;}
-  .sheet:not(.vertical) .ubic-col{width:220px; flex:0 0 220px; border-right:1px solid #000; border-bottom:none; padding:6px; display:flex; flex-direction:column;}
-  .sheet:not(.vertical) .canvas-col{flex:1; position:relative;}
   .sheet.vertical{display:flex; flex-direction:column;}
   .sheet.vertical .body-row{flex-direction:column; flex:1;}
   .sheet.vertical .ubic-col{width:100%; flex:0 0 auto; display:flex; flex-direction:row; gap:14px; border-right:none; border-bottom:1px solid #000; padding:8px;}
@@ -116,19 +112,18 @@
   .refs-box h3{font-size:10px; text-decoration:underline; margin:0 0 3px;}
   .refs-box .refline{margin-bottom:3px; line-height:1.3;}
   .canvas-col{position:relative;}
-  /* EL CAMBIO CLAVE ESTA ACA: SVG EN MILIMETROS */
+  /* ESCALA REAL: el lienzo mide 190 x 180 mm y su viewBox está en milímetros (1 unidad = 1 mm). Cuadrícula de 10 mm. */
   .svg-wrap{position:relative; width:100%; height:100%; display:flex; justify-content:center; align-items:center;}
   svg.plan{width:100%; height:100%; max-height: 180mm; display:block; background:#fff; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; border: 1px solid #000;}
-  .sheet:not(.vertical) svg.plan { max-height: 110mm; width: 100%; }
   .foot-row{display:flex; border-top:2px solid #000; margin-top:auto;}
   .grafismo-col{flex:0 0 320px; border-right:1px solid #000; padding:6px 6px;}
-    .grafismo-col h3{font-size:10px; text-decoration:underline; margin:0 0 4px;}
-    .graf-grid{display:grid; grid-template-columns:1fr 1fr; gap:3px 6px; align-items:center; font-size:7.5px; max-height:150px; overflow-y:auto;}
+  .grafismo-col h3{font-size:10px; text-decoration:underline; margin:0 0 4px;}
   .graf-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px 4px; align-items:center; font-size:7px; max-height:150px; overflow-y:auto;}
   .graf-item{display:flex; align-items:center; gap:4px;}
-  .escala-col{flex:0 0 180px; border-right:1px solid #000; padding:6px 4px; text-align:center;}  .escala-col .etxt{font-weight:bold; font-size:11.5px; margin-bottom:2px;}
-  .firma-col{flex:1; padding:6px 10px; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; text-align:right;}
+  .escala-col{flex:0 0 180px; border-right:1px solid #000; padding:6px 4px; text-align:center;}
+  .escala-col .etxt{font-weight:bold; font-size:11.5px; margin-bottom:2px;}
   .firma-col{flex:1; padding:6px 6px; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; text-align:right;}
+  .firma-col input{width:100%; background:transparent; border:none; border-bottom:1px solid #000; color:#111; font-size:11px; font-weight:bold; text-align:right; padding:2px 0; outline:none;}
   .firma-col .role{font-size:9.5px; color:#334;}
   .footer-strip{border-top:1px solid #000; padding:4px 10px; font-size:8.5px; text-align:center; color:#334; min-height:12px;}
   .canvas-toolbar{position:absolute; bottom:14px; right:14px; display:flex; gap:4px; background:rgba(28,32,48,.94); border:1px solid #3a4257; border-radius:8px; padding:5px; z-index:50; box-shadow:0 4px 14px rgba(0,0,0,.5);}
@@ -146,15 +141,17 @@
     #sidebarToggle, #sidebarBackdrop{display:none !important;}
     .main{padding:0; overflow:visible; display:block; width:210mm; height:297mm;}
     .sheet, .sheet.vertical{width:210mm !important; min-height:297mm !important; border:none !important; margin:0 auto; padding: 4mm !important; box-sizing: border-box !important;}
-    .sheet:not(.vertical) { width: 297mm !important; min-height: 210mm !important; }
     .canvas-toolbar, .snap-indicator, #handlesLayer{display:none !important;}
     .searchlist, .popover, #helpBackdrop, #helpModal, #welcomeBackdrop, #welcomeModal{display:none !important;}
     #refImageEl{display:none !important;}
     .ubic-box.paste-hover{outline:none; background:transparent;}
-    svg.plan{ max-height: 180mm !important; height: 180mm !important; width: 190mm !important; box-sizing: border-box !important; }
-   .graf-grid { max-height: none !important; overflow: visible !important; grid-template-columns:1fr 1fr 1fr !important; }
-    .sheet:not(.vertical) svg.plan { max-width: none !important; max-height: none !important; height: 130mm !important; width: 220mm !important; box-sizing: border-box !important; }
-    </style>
+    /* ESCALA REAL: exactamente 190 x 180 mm, sin borde CSS (el marco lo dibuja el propio lienzo) para que 1 unidad = 1 mm */
+    svg.plan{ max-height: 180mm !important; height: 180mm !important; width: 190mm !important; max-width: none !important; box-sizing: content-box !important; border: none !important; }
+    .graf-grid { max-height: none !important; overflow: visible !important; grid-template-columns:1fr 1fr 1fr !important; }
+  }
+  /* Hoja A4 vertical sin márgenes: imprescindible para que el plano salga a tamaño real */
+  @page { size: A4 portrait; margin: 0; }
+</style>
 </head>
 <body>
 
@@ -195,8 +192,6 @@
   <div class="acc" data-acc="esc">
     <div class="acc-header" data-toggle><span><span class="step">2</span>Escala, norte y ubicación</span> <span class="acc-arrow">▾</span></div>
     <div class="acc-body">
-      <label>Orientación</label>
-      <select id="f_orient"><option value="vertical" selected>Vertical (A4)</option><option value="horizontal">Horizontal (A4)</option></select>
       <label>Escala</label>
       <select id="f_escala">
         <option value="10">1:10 — Detalle fino</option>
@@ -208,11 +203,8 @@
         <option value="250">1:250 — Exterior</option>
         <option value="300">1:300 — Terreno grande</option>
         <option value="500">1:500 — Área extensa</option>
-    lastLabel: '',
-    sinEscala: false
-  };
       </select>
-            <label class="chk" style="margin-top:8px; background:#262b38; padding:6px; border-radius:4px; border:1px solid #3a4257;">
+      <label class="chk" style="margin-top:8px; background:#262b38; padding:6px; border-radius:4px; border:1px solid #3a4257;">
         <input type="checkbox" id="toggle_sin_escala"> 
         <b style="color:#e7e9ee;">PLANO SIN ESCALA (Croquis)</b>
       </label>
@@ -357,7 +349,7 @@
       </div>
       <div class="canvas-col">
         <div class="svg-wrap" id="svgWrap">
-          <!-- ACÁ ESTÁ LA MAGIA: viewBox en milímetros reales. 190mm de ancho x 140mm de alto -->
+          <!-- ESCALA REAL: viewBox en milímetros. Lienzo de 190 mm de ancho x 180 mm de alto. 1 cuadrado = 10 mm -->
           <svg class="plan" id="planSvg" viewBox="0 0 190 180" preserveAspectRatio="xMidYMid meet">
             <defs>
               <!-- Grilla de 10mm x 10mm (1cm x 1cm) -->
@@ -368,9 +360,9 @@
                 <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#a3b8cc" stroke-width="0.25"/>
               </pattern>
             </defs>
-            <rect id="bgRect" x="0" y="0" width="190" height="180" fill="#fff" stroke="#000" stroke-width="0.5"/>
+            <rect id="bgRect" x="0" y="0" width="190" height="180" fill="#fff" stroke="#000" stroke-width="1"/>
             <image id="refImageEl" x="0" y="0" width="0" height="0" opacity="0"></image>
-            <rect id="gridRect" x="0" y="0" width="190" height="175" fill="url(#gridpat)" stroke="none"/>
+            <rect id="gridRect" x="0" y="0" width="190" height="180" fill="url(#gridpat)" stroke="none"/>
             <g id="northGroup" transform="translate(180,10)"><g id="northArrow"><path d="M0,-4 L1.5,2 L0,0.5 L-1.5,2 Z" fill="#111"/></g><text x="0" y="-5" font-size="2.5" text-anchor="middle" font-weight="bold">NORTE</text></g>
             <g id="baselineLayer"></g><g id="wallsLayer"></g><g id="linesLayer"></g><g id="curvesLayer"></g><g id="zonesLayer"></g><g id="dimsLayer"></g><g id="pointsLayer"></g><g id="textsLayer"></g><g id="handlesLayer"></g>
             <polyline id="wallPreview" points="" fill="none" stroke="#2563eb" stroke-width="0.5" stroke-dasharray="1 1" style="display:none;"/>
@@ -405,7 +397,7 @@
 
 <div id="welcomeBackdrop"></div>
 <div id="welcomeModal">
-  <h2>Bienvenido a SGPlan v2.3</h2>
+  <h2>Bienvenido a SGPlan v2.4</h2>
   <p class="sub2">Generador de Planimetría Pericial · Sgto. Sánchez García</p>
   <p style="margin:0 0 4px;"><b>Cómo hacer un plano en 6 pasos:</b></p>
   <ol>
@@ -441,7 +433,7 @@
     <li><b>[1] Punto 📍:</b> Para colocar indicios (autos, impactos, árboles). <i>Doble clic sobre el ícono para editar la letra, descripción o rotarlo.</i></li>
     <li><b>[2] Zona 🔲:</b> Hacé clic y arrastrá para crear áreas (terrenos, calzadas). <i>Clic derecho sobre la zona para cambiar el color de relleno.</i></li>
     <li><b>[3] Cota 📏:</b> Hacé clic y arrastrá para medir. <i>Escribí el valor a mano. Doble clic para ocultar el texto si solo querés la línea.</i></li>
-    <li><b>[4] Muro 🧱:</b> Hacé clic para ir marcando los vértices de las paredes. <i>Doble clic para terminar el muro.</i></li>
+    <li><b>[4] Muro 🧱:</b> Hacé clic para ir marcando los vértices de las paredes. <i>Doble clic para terminar el muro. Con el muro seleccionado: Alt + clic agrega un vértice y doble clic sobre un vértice lo borra.</i></li>
     <li><b>[5] Línea 📏:</b> Igual que el muro pero para límites simples (no pide medidas).</li>
     <li><b>[6] Curva 〰️:</b> Clic para agregar puntos. El sistema suaviza la curva sola. <i>Doble clic para terminar.</i></li>
     <li><b>[7] Texto 🔤:</b> Hacé clic donde quieras escribir. <i>Doble clic para cambiar a negrita, cursiva o subrayado.</i></li>
@@ -483,7 +475,8 @@
     view:{ ...VIEW_INIT },
     visibility:{ grid:true, walls:true, curves:true, zones:true, dims:true, points:true, texts:true, baseline:true, lines:true },
     calcoMoveMode:false,
-    lastLabel: ''
+    lastLabel: '',
+    sinEscala:false
   };
   let activeTool='point';
   let currentPointType='generic';
@@ -516,7 +509,7 @@
   async function refreshShared(kind, partido){ if(!partido || sharedCache[kind][partido]) return; try{ const r=await storage.get(kind+':'+normKey(partido)); sharedCache[kind][partido]=(r&&r.value)?JSON.parse(r.value):[]; }catch(e){ sharedCache[kind][partido]=[]; } }
   function setupSearchable(inputId, listId, getOptions, onPick){
     const input=$(inputId), list=$(listId);
-    function show(){ const q=input.value.trim().toLowerCase(); const opts=getOptions(); const f=q?opts.filter(o=>o.toLowerCase().includes(q)):opts; if(!f.length){ list.style.display='none'; return; } list.innerHTML=f.slice(0,300).map(o=>'<div data-v="'+o.replace(/"/g,'&quot;')+'">'+o+'</div>').join(''); list.style.display='block'; }
+    function show(){ const q=input.value.trim().toLowerCase(); const opts=getOptions(); const f=q?opts.filter(o=>o.toLowerCase().includes(q)):opts; if(!f.length){ list.style.display='none'; return; } list.innerHTML=f.slice(0,300).map(o=>'<div data-v="'+esc(o)+'">'+esc(o)+'</div>').join(''); list.style.display='block'; }
     input.addEventListener('focus', show); input.addEventListener('input', show);
     input.addEventListener('blur', ()=>setTimeout(()=>{ list.style.display='none'; },150));
     list.addEventListener('mousedown', (e)=>{ const d=e.target.closest('[data-v]'); if(d){ input.value=d.dataset.v; list.style.display='none'; input.dispatchEvent(new Event('input')); if(onPick) onPick(d.dataset.v); } });
@@ -598,7 +591,7 @@
     } else if(activeTool==='zone'){ tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar el rectángulo.</div>'; }
     else if(activeTool==='dim'){ tb.innerHTML='<label class="chk"><input type="checkbox" id="f_snap_toggle" checked> Ajuste angular</label><label class="chk"><input type="checkbox" id="f_snap_vertices" checked> Imán a vértices y grilla</label><div class="hint">Clic y arrastrá. El valor lo escribís vos.</div>'; }
     else if(activeTool==='wall'){
-      tb.innerHTML='<div class="hint">Clic para agregar vértices. Doble clic para terminar.</div>'+
+      tb.innerHTML='<div class="hint">Clic para agregar vértices. Doble clic para terminar.<br>Con un muro seleccionado: Alt + clic agrega un vértice; doble clic sobre un vértice lo borra.</div>'+
       '<div class="btnrow" style="margin-top:8px; margin-bottom:8px; flex-direction:column;">'+
         '<button type="button" id="btn_pre_ochava" class="secondary" style="width:100%;font-size:10.5px;padding:6px; background:#2e7d4f; color:#fff; border-color:#1d4a2e;">🪄 Insertar Ochava (45°)</button>'+
         '<button type="button" id="btn_pre_rect" class="secondary" style="width:100%;font-size:10.5px;padding:6px; background:#2563eb; color:#fff; border-color:#1e40af;">🔲 Insertar Muro Rectangular</button>'+
@@ -638,7 +631,7 @@
     } else if(activeTool==='line'){
       tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar una línea recta sin medida.</div>';
     } else if(activeTool==='curve'){
-      tb.innerHTML='<div class="hint">Clic para agregar puntos. La curva se suaviza sola. Doble clic para terminar.</div>'+
+      tb.innerHTML='<div class="hint">Clic para agregar puntos. La curva se suaviza sola. Doble clic para terminar.<br>Con una curva seleccionada: Alt + clic agrega un punto; doble clic sobre un punto lo borra.</div>'+
       '<div class="btnrow" style="margin-top:8px; margin-bottom:8px;">'+
         '<button type="button" id="btn_pre_s" class="secondary" style="flex:1;font-size:10px;padding:6px;">Curva S</button>'+
         '<button type="button" id="btn_pre_arco" class="secondary" style="flex:1;font-size:10px;padding:6px;">Arco</button>'+
@@ -747,7 +740,7 @@
     const L=300;
     let h='<line x1="'+(x0-ux*L)+'" y1="'+(y0-uy*L)+'" x2="'+(x0+ux*L)+'" y2="'+(y0+uy*L)+'" stroke="#b5391a" stroke-width="0.3" stroke-dasharray="1.5 1"/>';
     const pxPerM=10/metersPerSquare(), segM=niceSeg(metersPerSquare()*3), px=-uy, py=ux;
-    for(let k=-30;k<=30;k++){ const d=k*segM; const tx=x0+ux*d*pxPerM, ty=y0+uy*d*pxPerM; if(tx<-20||tx>210||ty<-20||ty>160) continue; h+='<line x1="'+(tx-px*2)+'" y1="'+(ty-py*2)+'" x2="'+(tx+px*2)+'" y2="'+(ty+py*2)+'" stroke="#b5391a" stroke-width="0.2"/>'; h+='<text x="'+(tx+px*4)+'" y="'+(ty+py*4+1)+'" font-size="2" fill="#b5391a">'+d+'m</text>'; }
+    for(let k=-30;k<=30;k++){ const d=k*segM; const tx=x0+ux*d*pxPerM, ty=y0+uy*d*pxPerM; if(tx<state.view.x-20||tx>state.view.x+state.view.w+20||ty<state.view.y-20||ty>state.view.y+state.view.h+20) continue; h+='<line x1="'+(tx-px*2)+'" y1="'+(ty-py*2)+'" x2="'+(tx+px*2)+'" y2="'+(ty+py*2)+'" stroke="#b5391a" stroke-width="0.2"/>'; h+='<text x="'+(tx+px*4)+'" y="'+(ty+py*4+1)+'" font-size="2" fill="#b5391a">'+d+'m</text>'; }
     h+='<circle cx="'+x0+'" cy="'+y0+'" r="1" fill="#b5391a"/>';
     g.innerHTML=h;
   }
@@ -765,10 +758,11 @@
   }
   function updateWallPreview(){ const el=$('wallPreview'); if(wallTemp.length<1){ el.style.display='none'; return; } el.setAttribute('points', wallTemp.map(p=>p.x+','+p.y).join(' ')); el.style.display='block'; }
   function updateCurvePreview(){ const el=$('curvePreview'); if(curveTemp.length<1){ el.style.display='none'; return; } el.setAttribute('d', catmullRomPath(curveTemp)); el.style.display='block'; }
-  function finishWall(){ if(wallTemp.length>=2){ state.walls.push({id:'wl'+Date.now(), points:wallTemp.slice()}); } wallTemp=[]; updateWallPreview(); render(); scheduleHistoryPush(); }
-  function finishCurve(){ if(curveTemp.length>=2){ state.curves.push({id:'cv'+Date.now(), points:curveTemp.slice()}); } curveTemp=[]; updateCurvePreview(); render(); scheduleHistoryPush(); }
+  function dedupePts(pts){ return pts.filter((p,i)=>i===0 || Math.hypot(p.x-pts[i-1].x, p.y-pts[i-1].y)>0.3); }
+  function finishWall(){ const pts=dedupePts(wallTemp); if(pts.length>=2){ state.walls.push({id:'wl'+Date.now(), points:pts}); } wallTemp=[]; updateWallPreview(); render(); scheduleHistoryPush(); }
+  function finishCurve(){ const pts=dedupePts(curveTemp); if(pts.length>=2){ state.curves.push({id:'cv'+Date.now(), points:pts}); } curveTemp=[]; updateCurvePreview(); render(); scheduleHistoryPush(); }
 
-  function openZonePopover(cx,cy,id){
+  function openZonePopover(cx,cy,id,isNew){
     const z=state.zones.find(x=>x.id===id); if(!z) return;
     showPopover(cx,cy,
       '<label>Letra</label><input type="text" id="pop_letra" value="'+esc(z.letra)+'">'+
@@ -776,11 +770,12 @@
         '<option value="none">Sin relleno</option><option value="edificado">Edificado (gris)</option><option value="terreno">Terreno natural (verde)</option><option value="vereda">Vereda (beige)</option><option value="calzada">Calzada (gris oscuro)</option><option value="banquina">Banquina (ocre)</option><option value="prestamo">Préstamo (verde claro)</option><option value="destacado">Destacado — lugar del hecho (rojo)</option><option value="agua">Agua (celeste)</option>'+
       '</select>'+
       '<label>Descripción</label><textarea id="pop_desc">'+esc(z.desc)+'</textarea>'+
-      '<div class="btnrow"><button id="pop_save">Guardar</button><button id="pop_cancel" class="secondary" type="button">Cancelar</button></div>'
+      '<div class="btnrow"><button id="pop_save">Guardar</button><button id="pop_cancel" class="secondary" type="button">'+(isNew?'Cancelar':'Cerrar')+'</button>'+(isNew?'':'<button id="pop_delete" class="danger" type="button">🗑️</button>')+'</div>'
     );
     $('pop_kind').value=z.kind;
     $('pop_save').addEventListener('click', ()=>{ z.letra=$('pop_letra').value||z.letra; z.kind=$('pop_kind').value; z.desc=$('pop_desc').value; hidePopover(); render(); scheduleHistoryPush(); });
-    $('pop_cancel').addEventListener('click', ()=>{ state.zones=state.zones.filter(x=>x.id!==id); hidePopover(); render(); scheduleHistoryPush(); });
+    $('pop_cancel').addEventListener('click', ()=>{ if(isNew){ state.zones=state.zones.filter(x=>x.id!==id); if(selectedId && selectedId.id===id) selectedId=null; } hidePopover(); render(); scheduleHistoryPush(); });
+    if(!isNew) $('pop_delete').addEventListener('click', ()=>{ state.zones=state.zones.filter(x=>x.id!==id); if(selectedId && selectedId.id===id) selectedId=null; hidePopover(); render(); scheduleHistoryPush(); });
   }
   function openDimPopover(cx,cy,id,isEdit){
     const d=state.dims.find(x=>x.id===id); if(!d) return;
@@ -870,7 +865,7 @@
       $('ctx_edit').addEventListener('click', ()=>{
         hidePopover();
         if(kind==='point') openPointPopover(x,y,id);
-        else if(kind==='zone') openZonePopover(x,y,id);
+        else if(kind==='zone') openZonePopover(x,y,id,false);
         else if(kind==='dim') openDimPopover(x,y,id,true);
         else if(kind==='text') openTextPopover(x,y,id,false);
       });
@@ -880,7 +875,8 @@
         if($('ctx_sw')){
         $('ctx_sw').addEventListener('input', (e)=>{
             const obj = findElement(id, kind);
-            if(obj) { obj.strokeWidth = parseFloat(e.target.value); render(); }
+            const v = parseFloat(e.target.value);
+            if(obj && v > 0) { obj.strokeWidth = v; render(); }
         });
             if($('ctx_ltype')){
         $('ctx_ltype').addEventListener('change', (e)=>{
@@ -926,6 +922,7 @@
 
   svg.addEventListener('mousedown', function(evt){
     if(spaceDown || evt.button===1){ panState={startX:evt.clientX, startY:evt.clientY, viewX:state.view.x, viewY:state.view.y, ctm0:svg.getScreenCTM().inverse()}; evt.preventDefault(); return; }
+    if(evt.button===2) return; // el clic derecho solo abre el menú contextual
     const hit=evt.target.closest('[data-id]');
     const p=svgPoint(evt);
     if(state.calcoMoveMode){ dragTarget={dragType:'calco-move', startX:p.x, startY:p.y, origCx:state.refImg.cx, origCy:state.refImg.cy}; didDrag=false; return; }
@@ -999,7 +996,7 @@
   });
 
   svg.addEventListener('mousemove', function(evt){
-    if(panState){ const inv=svg.getScreenCTM().inverse(); const p0=new DOMPoint(panState.startX, panState.startY).matrixTransform(panState.ctm0); const p1=new DOMPoint(evt.clientX, evt.clientY).matrixTransform(inv); state.view.x=panState.viewX-(p1.x-p0.x); state.view.y=panState.viewY-(p1.y-p0.y); applyViewBox(); return; }
+    if(panState){ const p0=new DOMPoint(panState.startX, panState.startY).matrixTransform(panState.ctm0); const p1=new DOMPoint(evt.clientX, evt.clientY).matrixTransform(panState.ctm0); state.view.x=panState.viewX-(p1.x-p0.x); state.view.y=panState.viewY-(p1.y-p0.y); applyViewBox(); return; }
     const raw=svgPoint(evt);
     if(!state.calcoMoveMode && (activeTool==='point' || activeTool==='dim' || activeTool==='wall' || activeTool==='curve' || activeTool==='line')){
       const s=snapTarget(raw, dragTarget && dragTarget.id ? dragTarget.id : null);
@@ -1059,7 +1056,7 @@
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const r=normRect(start,p);
       $('dragPreview').style.display='none';
-      if(r.w>1 && r.h>1){ const obj={id:'zn'+Date.now(), letra:'', kind:'none', desc:'', x:r.x,y:r.y,w:r.w,h:r.h}; state.zones.push(obj); render(); openZonePopover(evt.clientX, evt.clientY, obj.id); }
+      if(r.w>1 && r.h>1){ const obj={id:'zn'+Date.now(), letra:'', kind:'none', desc:'', x:r.x,y:r.y,w:r.w,h:r.h}; state.zones.push(obj); render(); openZonePopover(evt.clientX, evt.clientY, obj.id, true); }
     } else if(activeTool==='dim' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const s1=snapTarget(p, null); const s2=snapAngle(start, s1);
@@ -1077,6 +1074,7 @@
 
   svg.addEventListener('click', function(evt){
     if(suppressNextClick){ suppressNextClick=false; return; }
+    if(evt.altKey && selectedId && (selectedId.kind==='wall' || selectedId.kind==='curve')) return;
     if(state.calcoMoveMode){ return; }
     const hit=evt.target.closest('[data-id]');
     if(hit && hit.dataset.kind){ selectedId={id:hit.dataset.id, kind:hit.dataset.kind}; render(); return; }
@@ -1123,26 +1121,18 @@
     }
   });
 
+  function distToSeg(p,a,b){ const dx=b.x-a.x, dy=b.y-a.y; const L=dx*dx+dy*dy; let t=L?((p.x-a.x)*dx+(p.y-a.y)*dy)/L:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(p.x-(a.x+t*dx), p.y-(a.y+t*dy)); }
+  // Alt + clic con un muro o curva seleccionado: agrega un vértice en el tramo más cercano
   svg.addEventListener('click', function(evt){
-    if(!selectedId || (selectedId.kind!=='wall' && selectedId.kind!=='curve')) return;
-    if(!evt.altKey) return;
-       const hit=evt.target.closest('[data-id]');
-    if(hit && hit.dataset.kind){ selectedId={id:hit.dataset.id, kind:hit.dataset.kind}; render(); return; }
-    
-    // NUEVO: Deseleccionar al hacer clic en el fondo (vacío)
-    if(!hit && activeTool !== 'wall' && activeTool !== 'curve' && activeTool !== 'line' && activeTool !== 'dim' && activeTool !== 'baseline') {
-        if (selectedId) {
-            selectedId = null;
-            render();
-        }
-    }
-
+    if(!evt.altKey || !selectedId || (selectedId.kind!=='wall' && selectedId.kind!=='curve')) return;
+    const obj=findElement(selectedId.id, selectedId.kind);
+    if(!obj || !obj.points || obj.points.length<2) return;
+    const hit=evt.target.closest('[data-id]');
+    if(hit && (hit.dataset.id!==obj.id || hit.dataset.handleSub)) return;
     const p=svgPoint(evt);
     let bestI=0, bestD=Infinity;
     for(let i=0;i<obj.points.length-1;i++){
-      const a=obj.points[i], b=obj.points[i+1];
-      const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
-      const d=Math.hypot(p.x-mx, p.y-my);
+      const d=distToSeg(p, obj.points[i], obj.points[i+1]);
       if(d<bestD){ bestD=d; bestI=i; }
     }
     obj.points.splice(bestI+1, 0, {x:p.x, y:p.y});
@@ -1230,7 +1220,6 @@
     }
     $('out_northval').textContent=state.north;
     $('northArrow').setAttribute('transform','rotate('+state.north+')');
-    $('gridRect').style.display = state.visibility.grid ? '' : 'none';
 
     const box=$('ubicBox');
     if(state.ubicImg){ const up=state.ubicImgPos; box.innerHTML='<img id="ubicImgEl" src="'+state.ubicImg+'" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;transform:translate('+up.x+'px,'+up.y+'px) scale('+up.scale+');pointer-events:none;">'; }
@@ -1532,28 +1521,20 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
   $('f_partido').addEventListener('input', updateDireccionOut);
   $('f_localidad').addEventListener('input', updateDireccionOut);
   $('f_partido').addEventListener('blur', ()=> setTimeout(async ()=>{ const p=$('f_partido').value.trim(); await refreshShared('comisarias', p); await refreshShared('localidades', p); }, 200));
+  // Buscadores: Partido usa la lista de partidos; Cría y Localidad sugieren lo cargado antes en esta PC para ese partido
+  function uniqSorted(arr){ return Array.from(new Set(arr.filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es')); }
+  function comisariaOptions(){ const p=$('f_partido').value.trim(); if(p) return uniqSorted([...(SEED_COMISARIAS[p]||[]), ...(sharedCache.comisarias[p]||[])]); return uniqSorted([...Object.values(SEED_COMISARIAS).flat(), ...Object.values(sharedCache.comisarias).flat()]); }
+  function localidadOptions(){ const p=$('f_partido').value.trim(); if(p) return uniqSorted(sharedCache.localidades[p]||[]); return uniqSorted(Object.values(sharedCache.localidades).flat()); }
+  function learnValue(kind, inputId){ const p=$('f_partido').value.trim(), v=$(inputId).value.trim(); if(!p || !v) return; if(kind==='comisarias' && (SEED_COMISARIAS[p]||[]).includes(v)) return; const list=sharedCache[kind][p]||[]; if(list.includes(v)) return; sharedCache[kind][p]=uniqSorted([...list, v]); storage.set(kind+':'+normKey(p), JSON.stringify(sharedCache[kind][p])); }
+  setupSearchable('f_partido','partidoList', ()=>PARTIDOS, async (p)=>{ await refreshShared('comisarias', p); await refreshShared('localidades', p); });
+  setupSearchable('f_cria','criaList', comisariaOptions);
+  setupSearchable('f_localidad','localidadList', localidadOptions);
+  $('f_cria').addEventListener('change', ()=>learnValue('comisarias','f_cria'));
+  $('f_localidad').addEventListener('change', ()=>learnValue('localidades','f_localidad'));
   ['f_nombre','f_grado','f_legajo'].forEach(id=>$(id).addEventListener('input', renderFirma));
   function renderFirma(){ $('out_nombre_disp').value=$('f_nombre').value; $('out_grado_disp').textContent=$('f_grado').value+($('f_legajo').value?(' — Leg. '+$('f_legajo').value):''); }
   function updateFooter(){ const email=$('cfg_email').value.trim() || 'cientifica@ejemplo.gob.ar'; $('footerStrip').textContent='SGPlan  · '+($('cfg_delegacion').value.trim()||'Delegación Departamental de Policía Científica')+' · '+($('cfg_seccion').value.trim()||'Sección Planimetría Pericial')+' · '+email; }
   function updateHeaderInst(){ $('out_delegacion').textContent=$('cfg_delegacion').value.trim()||'Delegación Departamental de Policía Científica'; $('out_seccion').textContent=$('cfg_seccion').value.trim()||'Sección Planimetría Pericial'; }
-   $('f_orient').addEventListener('change', ()=>{
-    const horiz=$('f_orient').value==='horizontal';
-    $('sheet').classList.toggle('vertical', !horiz);
-    $('printPageStyle').textContent='@page{ size: A4 '+(horiz?'landscape':'portrait')+'; margin: 0; }';
-    
-    if (horiz) {
-      svg.setAttribute('viewBox', '0 0 220 130');
-      $('bgRect').setAttribute('width', 220); $('bgRect').setAttribute('height', 130);
-      $('gridRect').setAttribute('width', 220); $('gridRect').setAttribute('height', 130);
-      state.view = { x:0, y:0, w:220, h:130 };
-    } else {
-      svg.setAttribute('viewBox', '0 0 190 175');
-      $('bgRect').setAttribute('width', 190); $('bgRect').setAttribute('height', 175);
-      $('gridRect').setAttribute('width', 190); $('gridRect').setAttribute('height', 175);
-      state.view = { x:0, y:0, w:190, h:175 };
-    }
-    applyViewBox();
-  });
   $('f_escala').addEventListener('change', ()=>{ $('customscalewrap').style.display=$('f_escala').value==='custom'?'block':'none'; render(); });
   $('f_customscale').addEventListener('input', ()=>{ const v=parseFloat($('f_customscale').value); if(isNaN(v)||v<0.1){ $('f_customscale').value=0.1; } render(); });
   $('f_north').addEventListener('input', ()=>{ state.north=parseInt($('f_north').value)||0; render(); });
@@ -1561,8 +1542,8 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
       state.sinEscala = e.target.checked;
       render();
   });
-  const visMap={ v_grid:'grid', v_walls:'walls', v_curves:'curves', v_zones:'zones', v_dims:'dims', v_points:'points', v_texts:'texts', v_baseline:'baseline', v_lines:'lines' };
-  Object.entries(visMap).forEach(([chkId, key])=>{ const el=$(chkId); if(el) el.addEventListener('change', ()=>{ state.visibility[key]=el.checked; render(); }); });
+  const visMap={ v_grid:'grid', v_walls:'walls', v_curves:'curves', v_zones:'zones', v_dims:'dims', v_points:'points', v_texts:'texts', v_baseline:'baseline' };
+  Object.entries(visMap).forEach(([chkId, key])=>{ const el=$(chkId); if(el) el.addEventListener('change', ()=>{ state.visibility[key]=el.checked; if(key==='walls') state.visibility.lines=el.checked; render(); }); });
   function parseGps(str){ if(!str) return null; const parts=str.split(/[,;\s]+/).map(s=>s.trim()).filter(Boolean); if(parts.length<2) return null; const lat=parseFloat(parts[0]), lon=parseFloat(parts[1]); if(isNaN(lat)||isNaN(lon)) return null; return {lat,lon}; }
   function updateGps(){ const raw=$('f_gps_combo').value.trim(); const g=parseGps(raw); $('out_gps').textContent=g?('GPS: '+g.lat+', '+g.lon):(raw?('GPS: '+raw):''); const link=$('mapsLink'); if(g){ link.href='https://www.google.com/maps?q='+encodeURIComponent(g.lat+','+g.lon); link.style.display='inline'; } else { link.style.display='none'; } }
   $('f_gps_combo').addEventListener('input', updateGps);
@@ -1609,35 +1590,113 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
   $('sidebarToggle').addEventListener('click', ()=> setSidebarOpen(!sidebarEl.classList.contains('open')));
   $('sidebarBackdrop').addEventListener('click', ()=> setSidebarOpen(false));
 
+  // ESCALA REAL AL IMPRIMIR: siempre se imprime el lienzo completo (sin zoom ni desplazamiento),
+  // así 1 unidad del dibujo = 1 mm del papel y cada cuadrado mide 10 mm.
+  let viewBeforePrint=null;
+  function prepareForPrint(){ if(viewBeforePrint) return; viewBeforePrint={...state.view}; selectedId=null; hidePopover(); state.view={...VIEW_INIT}; applyViewBox(); render(); }
+  function restoreAfterPrint(){ if(!viewBeforePrint) return; state.view=viewBeforePrint; viewBeforePrint=null; applyViewBox(); }
+  window.addEventListener('beforeprint', prepareForPrint);
+  window.addEventListener('afterprint', restoreAfterPrint);
   $('btn_print').addEventListener('click', ()=>{ 
     if(!confirm('⚠️ ATENCIÓN: Para que la escala sea real y el plano sea legalmente válido, en el próximo cuadro de diálogo debés elegir "Tamaño Real" o "Escala 100%". NO elijas "Ajustar a la página".\n\n¿Entendido?')) return;
+    prepareForPrint();
     window.print(); 
   });
-  $('btn_export').addEventListener('click', () => {
-    const projectData = {
+
+  // ---- Proyecto completo (dibujo + encabezado + perito + imágenes) ----
+  function buildProject(includeImages){
+    const r=state.refImg;
+    return {
+      app:'SGPlan', version:'2.4',
       dibujo: {
-        points: state.points, zones: state.zones, dims: state.dims, 
-        walls: state.walls, lines: state.lines, curves: state.curves, 
-        texts: state.texts, baseline: state.baseline, 
-        counter: state.counter, zoneCounter: state.zoneCounter, lastLabel: state.lastLabel
+        points: state.points, zones: state.zones, dims: state.dims,
+        walls: state.walls, lines: state.lines, curves: state.curves,
+        texts: state.texts, baseline: state.baseline,
+        counter: state.counter, zoneCounter: state.zoneCounter, lastLabel: state.lastLabel,
+        sinEscala: !!state.sinEscala
       },
       encabezado: {
         caratula: $('f_caratula').value, victima: $('f_victima').value, imputado: $('f_imputado').value,
         lugar: $('f_lugar').value, direccion: $('f_direccion').value, partido: $('f_partido').value,
         localidad: $('f_localidad').value, cria: $('f_cria').value, ufi: $('f_ufi').value,
         acta_prefix: $('f_acta_prefix').value, acta_mid: $('f_acta_mid').value, acta_anio: $('f_acta_anio').value,
-        gps: $('f_gps_combo').value, escala: $('f_escala').value, orientacion: $('f_orient').value,
+        fecha: $('f_fecha').value, gps: $('f_gps_combo').value, escala: $('f_escala').value,
         norte: $('f_north').value
-      }
+      },
+      perito: { nombre: $('f_nombre').value, grado: $('f_grado').value, legajo: $('f_legajo').value },
+      imagenes: includeImages ? {
+        ubicImg: state.ubicImg, ubicImgPos: state.ubicImgPos,
+        calco: state.refImgRaw ? { raw: state.refImgRaw, baseW:r.baseW, baseH:r.baseH, cx:r.cx, cy:r.cy, scalePct:r.scalePct, rot:r.rot, opacity:r.opacity, visible:r.visible, contrast: state.contrast, threshold: state.threshold, darkOnly: state.darkOnly } : null
+      } : null
     };
+  }
+  function syncCalcoUI(){
+    const r=state.refImg;
+    $('f_contrast').value=state.contrast; $('f_contrast_val').textContent=state.contrast;
+    $('f_threshold').value=state.threshold; $('f_threshold_val').textContent=state.threshold;
+    $('f_refimg_opacity').value=Math.round(r.opacity*100); $('f_refimg_opacity_val').textContent=Math.round(r.opacity*100)+'%';
+    $('f_refimg_scale').value=r.scalePct; $('f_refimg_scale_val').textContent=r.scalePct+'%';
+    $('f_refimg_rot').value=r.rot||0; $('f_refimg_rot_val').textContent=(r.rot||0)+'°';
+    $('f_refimg_visible').checked=r.visible!==false;
+    $('btn_dark_lines').textContent = state.darkOnly ? '✏️ Líneas oscuras ACTIVO' : '✏️ Resaltar líneas oscuras';
+    $('btn_dark_lines').classList.toggle('secondary', !state.darkOnly);
+    state.calcoMoveMode=false; $('btn_move_calco').textContent='✋ Mover imagen'; $('btn_move_calco').classList.add('secondary'); svg.style.cursor='crosshair';
+    $('f_ubic_scale').value=Math.round((state.ubicImgPos.scale||1)*100); $('f_ubic_scale_val').textContent=Math.round((state.ubicImgPos.scale||1)*100)+'%';
+  }
+  function refreshHeaderOutputs(){
+    simple.forEach(([i,o])=>{ $(o).textContent=$(i).value || ' '; });
+    updateActaOut(); updateCriaOut(); updateDireccionOut(); updateGps(); renderFirma();
+  }
+  function applyProject(data){
+    const d=data.dibujo||{};
+    state.points=d.points||[]; state.zones=d.zones||[]; state.dims=d.dims||[];
+    state.walls=d.walls||[]; state.lines=d.lines||[]; state.curves=d.curves||[]; state.texts=d.texts||[];
+    state.baseline=d.baseline||null; state.counter=d.counter||1; state.zoneCounter=d.zoneCounter||0;
+    state.lastLabel=d.lastLabel||''; state.sinEscala=!!d.sinEscala; $('toggle_sin_escala').checked=state.sinEscala;
+    const e=data.encabezado||{};
+    const setv=(id,v)=>{ $(id).value = (v==null?'':v); };
+    setv('f_caratula',e.caratula); setv('f_victima',e.victima); setv('f_imputado',e.imputado);
+    setv('f_lugar',e.lugar); setv('f_direccion',e.direccion); setv('f_partido',e.partido);
+    setv('f_localidad',e.localidad); setv('f_cria',e.cria); setv('f_ufi',e.ufi);
+    setv('f_acta_prefix',e.acta_prefix); setv('f_acta_mid',e.acta_mid); setv('f_acta_anio',e.acta_anio);
+    setv('f_gps_combo',e.gps);
+    if(e.fecha) $('f_fecha').value=e.fecha;
+    const esc_ = String(e.escala||'100'); $('f_escala').value = Array.from($('f_escala').options).some(o=>o.value===esc_) ? esc_ : '100';
+    $('f_north').value = e.norte!=null && e.norte!=='' ? e.norte : '0'; state.north=parseInt($('f_north').value)||0;
+    const pe=data.perito; if(pe){ setv('f_nombre',pe.nombre); setv('f_grado',pe.grado); setv('f_legajo',pe.legajo); }
+    // imágenes (los proyectos viejos no las traen: se limpian para no mezclar casos)
+    const im=data.imagenes||{};
+    state.ubicImg=im.ubicImg||null; state.ubicImgPos=im.ubicImgPos||{x:0,y:0,scale:1};
+    const c=im.calco;
+    if(c && c.raw){
+      state.refImgRaw=c.raw;
+      state.refImg={src:c.raw, baseW:c.baseW||80, baseH:c.baseH||60, cx:c.cx!=null?c.cx:95, cy:c.cy!=null?c.cy:70, scalePct:c.scalePct||100, rot:c.rot||0, opacity:c.opacity!=null?c.opacity:0.45, visible:c.visible!==false};
+      state.contrast=c.contrast||0; state.threshold=c.threshold||128; state.darkOnly=!!c.darkOnly;
+    } else {
+      state.refImgRaw=null; state.refImg={src:null, baseW:0, baseH:0, cx:95, cy:70, scalePct:100, rot:0, opacity:0.45, visible:true};
+      state.contrast=0; state.threshold=128; state.darkOnly=false;
+    }
+    syncCalcoUI();
+    if(state.refImgRaw && (state.contrast!==0 || state.darkOnly)) applyCalcoFilter();
+    $('ubicStatus').textContent=''; $('calcoStatus').textContent='';
+    refreshHeaderOutputs();
+    $('customscalewrap').style.display=$('f_escala').value==='custom'?'block':'none';
+    const p=$('f_partido').value.trim(); if(p){ refreshShared('comisarias', p); refreshShared('localidades', p); }
+    selectedId=null; state.view={...VIEW_INIT}; applyViewBox();
+    render();
+  }
 
+  $('btn_export').addEventListener('click', () => {
+    const projectData = buildProject(true);
     const blob = new Blob([JSON.stringify(projectData, null, 2)], {type: "application/json"});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = "Proyecto_" + (projectData.encabezado.caratula.substring(0,10) || "Sin_Nombre") + ".json";
-    a.click();
-    URL.revokeObjectURL(url);
+    const nombre = (projectData.encabezado.caratula || '').trim().substring(0,30).replace(/[\\/:*?"<>|]+/g,'_') || "Sin_Nombre";
+    a.download = "Proyecto_" + nombre + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    isDirty=false;
   });
 
   $('btn_import').addEventListener('click', () => {
@@ -1649,55 +1708,16 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
+      let data;
+      try { data = JSON.parse(evt.target.result); } catch(err) { alert('❌ Error: El archivo no es un proyecto válido de SGPlan.'); return; }
+      if(!data || (!data.dibujo && !data.encabezado)){ alert('❌ Error: El archivo no es un proyecto válido de SGPlan.'); return; }
       try {
-        const data = JSON.parse(evt.target.result);
-        
-        if(data.dibujo) {
-          state.points = data.dibujo.points || [];
-          state.zones = data.dibujo.zones || [];
-          state.dims = data.dibujo.dims || [];
-          state.walls = data.dibujo.walls || [];
-          state.lines = data.dibujo.lines || [];
-          state.curves = data.dibujo.curves || [];
-          state.texts = data.dibujo.texts || [];
-          state.baseline = data.dibujo.baseline || null;
-          state.counter = data.dibujo.counter || 1;
-          state.zoneCounter = data.dibujo.zoneCounter || 0;
-          state.lastLabel = data.dibujo.lastLabel || '';
-        }
-
-        if(data.encabezado) {
-          $('f_caratula').value = data.encabezado.caratula || '';
-          $('f_victima').value = data.encabezado.victima || '';
-          $('f_imputado').value = data.encabezado.imputado || '';
-          $('f_lugar').value = data.encabezado.lugar || '';
-          $('f_direccion').value = data.encabezado.direccion || '';
-          $('f_partido').value = data.encabezado.partido || '';
-          $('f_localidad').value = data.encabezado.localidad || '';
-          $('f_cria').value = data.encabezado.cria || '';
-          $('f_ufi').value = data.encabezado.ufi || '';
-          $('f_acta_prefix').value = data.encabezado.acta_prefix || '';
-          $('f_acta_mid').value = data.encabezado.acta_mid || '';
-          $('f_acta_anio').value = data.encabezado.acta_anio || '';
-          $('f_gps_combo').value = data.encabezado.gps || '';
-          $('f_escala').value = data.encabezado.escala || '100';
-          $('f_orient').value = data.encabezado.orientacion || 'vertical';
-          $('f_north').value = data.encabezado.norte || '0';
-          
-          simple.forEach(([i,o])=>{ $(o).textContent=$(i).value || '\u00A0'; });
-          updateActaOut(); updateCriaOut(); updateDireccionOut(); updateGps(); renderFirma();
-          $('f_orient').dispatchEvent(new Event('change'));
-          $('f_escala').dispatchEvent(new Event('change'));
-          $('f_north').dispatchEvent(new Event('input'));
-        }
-
-        selectedId = null;
-        render();
-        setTimeout(() => { history = []; pushHistory(); updateUndoRedo(); }, 100);
+        applyProject(data);
+        history = []; pushHistory(); updateUndoRedo(); isDirty=false;
         alert('✅ Proyecto cargado correctamente.');
-        
       } catch(err) {
-        alert('❌ Error: El archivo no es un proyecto válido de SGPlan.');
+        console.error(err);
+        alert('❌ Error al cargar el proyecto: '+err.message);
       }
     };
     reader.readAsText(file);
@@ -1714,63 +1734,20 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
   $('btn_help').addEventListener('click', ()=>{ $('helpBackdrop').style.display='block'; $('helpModal').style.display='block'; });
   $('helpClose').addEventListener('click', ()=>{ $('helpBackdrop').style.display='none'; $('helpModal').style.display='none'; });
   $('helpBackdrop').addEventListener('click', ()=>{ $('helpBackdrop').style.display='none'; $('helpModal').style.display='none'; });
-   $('newPlanBtn').addEventListener('click', function() {
-    if (confirm('¿Estás seguro de que querés borrar todo y empezar un plano nuevo? Se perderán los datos actuales.')) {
-      state.points = [];
-      state.zones = [];
-      state.dims = [];
-      state.walls = [];
-      state.curves = [];
-      state.lines = [];
-      state.texts = [];
-      state.baseline = null;
-      state.lastLabel = '';
-      state.counter = 1;
-      state.zoneCounter = 0;
-      selectedId = null;
-      
-      state.refImg = {src:null, baseW:0, baseH:0, cx:95, cy:70, scalePct:100, rot:0, opacity:0.45, visible:true};
-      state.refImgRaw = null;
-      $('f_refimg').value = '';
-      $('calcoStatus').textContent = '';
-      renderRefImage();
-
-      $('f_caratula').value = '';
-      $('f_victima').value = '';
-      $('f_imputado').value = '';
-      $('f_lugar').value = '';
-      $('f_direccion').value = '';
-      $('f_partido').value = '';
-      $('f_localidad').value = '';
-      $('f_cria').value = '';
-      $('f_acta_prefix').value = '';
-      $('f_acta_mid').value = '';
-      $('f_acta_anio').value = '';
-      $('f_ufi').value = '';
-      $('f_gps_combo').value = '';
-
-      $('out_caratula').textContent = '\u00A0';
-      $('out_victima').textContent = '\u00A0';
-      $('out_imputado').textContent = '\u00A0';
-      $('out_lugar').textContent = '\u00A0';
-      $('out_direccion').textContent = '\u00A0';
-      $('out_cria').textContent = '\u00A0';
-      $('out_ufi').textContent = '\u00A0';
-      $('out_acta').textContent = '____-_____-' + new Date().getFullYear();
-      $('out_gps').textContent = '';
-      $('mapsLink').style.display = 'none';
-
-      state.view = { x:0, y:0, w:190, h:140 };
-      applyViewBox();
-
-      render();
-
-      setTimeout(() => {
-        history = [];
-        pushHistory();
-        updateUndoRedo();
-      }, 100);
-    }
+  $('newPlanBtn').addEventListener('click', function() {
+    if (!confirm('¿Estás seguro de que querés borrar todo y empezar un plano nuevo? Se perderán los datos actuales.')) return;
+    const keepPerito = { nombre: $('f_nombre').value, grado: $('f_grado').value, legajo: $('f_legajo').value };
+    const hoy=new Date();
+    applyProject({
+      dibujo: {},
+      encabezado: { escala: $('f_escala').value, fecha: hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0'), norte: '0' },
+      perito: keepPerito,
+      imagenes: null
+    });
+    $('f_refimg').value=''; $('f_ubic').value='';
+    try{ localStorage.removeItem(SP+'autosave'); }catch(e){}
+    lastDraft='';
+    history = []; pushHistory(); updateUndoRedo(); isDirty=false;
   });
 
   document.addEventListener('click', function(evt){
@@ -1782,33 +1759,49 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
   function showWelcomeIfFirstTime(){ try{ const seen=localStorage.getItem(SP+'welcome_seen'); if(seen) return; $('welcomeBackdrop').style.display='block'; $('welcomeModal').style.display='block'; }catch(e){} }
   $('welcomeOk').addEventListener('click', ()=>{ try{ localStorage.setItem(SP+'welcome_seen', '1'); }catch(e){} $('welcomeBackdrop').style.display='none'; $('welcomeModal').style.display='none'; });
 
-  // Autoguardado cada 2 minutos
-  function autoSaveDraft(){
-    try{ localStorage.setItem(SP+'autosave', snapshot()); }catch(e){}
+  // Autoguardado: cada 1 minuto y al cerrar la pestaña. Guarda el proyecto completo
+  // (si las imágenes no entran en el almacenamiento del navegador, guarda sin imágenes).
+  let lastDraft='';
+  function hasContent(){
+    return state.points.length || state.zones.length || state.dims.length || state.walls.length || state.lines.length ||
+      state.curves.length || state.texts.length || state.baseline || state.refImgRaw || state.ubicImg ||
+      ['f_caratula','f_victima','f_imputado','f_lugar','f_direccion','f_ufi','f_acta_mid'].some(id=>$(id).value.trim());
   }
-  setInterval(autoSaveDraft, 120000);
+  function autoSaveDraft(){
+    try{
+      if(!hasContent()){ if(lastDraft){ localStorage.removeItem(SP+'autosave'); lastDraft=''; } return; }
+      let json=JSON.stringify(buildProject(true));
+      if(json===lastDraft) return;
+      try{ localStorage.setItem(SP+'autosave', json); }
+      catch(e){ json=JSON.stringify(buildProject(false)); localStorage.setItem(SP+'autosave', json); }
+      lastDraft=json;
+    }catch(e){}
+  }
+  setInterval(autoSaveDraft, 60000);
+  window.addEventListener('pagehide', autoSaveDraft);
 
   (async function init(){
     const cfg=await loadConfig();
     applyConfigToUI(cfg);
-    
+
+    if(!$('f_fecha').value){ const hoy=new Date(); const yyyy=hoy.getFullYear(); const mm=String(hoy.getMonth()+1).padStart(2,'0'); const dd=String(hoy.getDate()).padStart(2,'0'); $('f_fecha').value=yyyy+'-'+mm+'-'+dd; }
+    simple.forEach(([i,o])=>{ $(o).textContent=' '; });
+    updateActaOut(); updateCriaOut(); updateDireccionOut(); renderFirma(); updateGps();
+
     // Recuperar autoguardado si existe
     try{
       const draft = localStorage.getItem(SP+'autosave');
       if(draft){
         if(confirm('Se encontró un plano sin guardar de la sesión anterior. ¿Querés recuperarlo?')){
-          restoreDrawing(draft);
-          pushHistory();
-          updateUndoRedo();
+          const data=JSON.parse(draft);
+          if(data && data.dibujo) applyProject(data); else restoreDrawing(draft); // formato viejo: solo dibujo
+          lastDraft=draft;
         } else {
           localStorage.removeItem(SP+'autosave');
         }
       }
-    }catch(e){}
+    }catch(e){ console.error('[SGPlan] No se pudo recuperar el autoguardado', e); }
 
-    if(!$('f_fecha').value){ const hoy=new Date(); const yyyy=hoy.getFullYear(); const mm=String(hoy.getMonth()+1).padStart(2,'0'); const dd=String(hoy.getDate()).padStart(2,'0'); $('f_fecha').value=yyyy+'-'+mm+'-'+dd; }
-    simple.forEach(([i,o])=>{ $(o).textContent='\u00A0'; });
-    updateActaOut(); updateCriaOut(); updateDireccionOut(); renderFirma(); updateGps();
     renderToolBody();
     applyViewBox();
     render();
