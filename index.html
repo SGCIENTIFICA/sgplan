@@ -524,7 +524,6 @@
   let mouseOverUbic=false;
   let popoverJustOpened=false;
   let isDirty=false;
-  let autosaveTimer=null;
 
   const $=id=>document.getElementById(id);
   const svg=$('planSvg');
@@ -1775,8 +1774,6 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
       imagenes: null
     });
     $('f_refimg').value=''; $('f_ubic').value='';
-    try{ localStorage.removeItem(SP+'autosave'); }catch(e){}
-    lastDraft='';
     history = []; pushHistory(); updateUndoRedo(); isDirty=false;
   });
 
@@ -1884,27 +1881,6 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
   });
   window.addEventListener('online', ()=>{ sincronizarRegistro().then(()=>registrarIngreso()).catch(()=>{}); });
 
-  // Autoguardado: cada 1 minuto y al cerrar la pestaña. Guarda el proyecto completo
-  // (si las imágenes no entran en el almacenamiento del navegador, guarda sin imágenes).
-  let lastDraft='';
-  function hasContent(){
-    return state.points.length || state.zones.length || state.dims.length || state.walls.length || state.lines.length ||
-      state.curves.length || state.texts.length || state.baseline || state.refImgRaw || state.ubicImg ||
-      ['f_caratula','f_victima','f_imputado','f_lugar','f_direccion','f_ufi','f_acta_mid'].some(id=>$(id).value.trim());
-  }
-  function autoSaveDraft(){
-    try{
-      if(!hasContent()){ if(lastDraft){ localStorage.removeItem(SP+'autosave'); lastDraft=''; } return; }
-      let json=JSON.stringify(buildProject(true));
-      if(json===lastDraft) return;
-      try{ localStorage.setItem(SP+'autosave', json); }
-      catch(e){ json=JSON.stringify(buildProject(false)); localStorage.setItem(SP+'autosave', json); }
-      lastDraft=json;
-    }catch(e){}
-  }
-  setInterval(autoSaveDraft, 60000);
-  window.addEventListener('pagehide', autoSaveDraft);
-
   (async function init(){
     const cfg=await loadConfig();
     applyConfigToUI(cfg);
@@ -1913,19 +1889,8 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
     simple.forEach(([i,o])=>{ $(o).textContent=' '; });
     updateActaOut(); updateCriaOut(); updateDireccionOut(); renderFirma(); updateGps();
 
-    // Recuperar autoguardado si existe
-    try{
-      const draft = localStorage.getItem(SP+'autosave');
-      if(draft){
-        if(confirm('Se encontró un plano sin guardar de la sesión anterior. ¿Querés recuperarlo?')){
-          const data=JSON.parse(draft);
-          if(data && data.dibujo) applyProject(data); else restoreDrawing(draft); // formato viejo: solo dibujo
-          lastDraft=draft;
-        } else {
-          localStorage.removeItem(SP+'autosave');
-        }
-      }
-    }catch(e){ console.error('[SGPlan] No se pudo recuperar el autoguardado', e); }
+    // Ya no se usa el autoguardado con aviso al abrir: se borra cualquier borrador viejo
+    try{ localStorage.removeItem(SP+'autosave'); }catch(e){}
 
     renderToolBody();
     applyViewBox();
