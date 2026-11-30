@@ -135,6 +135,15 @@
   #welcomeModal .sub2{color:#9fb0d9;font-size:12px;margin:0 0 14px;}
   #welcomeModal ol{margin:10px 0; padding-left:22px;} #welcomeModal li{margin-bottom:7px;}
   #welcomeModal .atajos{background:#1c2030;border:1px solid #333a48;border-radius:6px;padding:10px;margin-top:14px;font-size:11.5px;color:#b7bfcc;line-height:1.7;}
+  #regBackdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:960;}
+  #regModal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:961;background:#171920;color:#e7e9ee;border:1px solid #333a48;border-radius:10px;width:min(460px,92vw);max-height:92vh;overflow-y:auto;padding:22px 24px;font-size:13px;line-height:1.5;}
+  #regModal h2{margin:0 0 4px;font-size:19px;color:#fff;}
+  #regModal .nota{color:#9fb0d9;font-size:12px;margin:0 0 10px;}
+  #regModal label{font-size:11px;margin:8px 0 3px;}
+  #regModal input[type=text]{font-size:13px;padding:7px 8px;}
+  #regModal .aviso{display:flex;gap:8px;align-items:flex-start;font-size:11px;color:#b7bfcc;margin-top:12px;line-height:1.45;}
+  #regModal .aviso input{width:auto;margin-top:2px;}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2030;color:#e7e9ee;border:1px solid #3a4257;border-radius:6px;padding:9px 16px;font-size:12.5px;z-index:2000;box-shadow:0 4px 14px rgba(0,0,0,.5);display:none;}
   @media print{
     body{background:#fff; margin:0; padding:0;}
     .sidebar{display:none;}
@@ -142,7 +151,7 @@
     .main{padding:0; overflow:visible; display:block; width:210mm; height:297mm;}
     .sheet, .sheet.vertical{width:210mm !important; min-height:297mm !important; border:none !important; margin:0 auto; padding: 4mm !important; box-sizing: border-box !important;}
     .canvas-toolbar, .snap-indicator, #handlesLayer{display:none !important;}
-    .searchlist, .popover, #helpBackdrop, #helpModal, #welcomeBackdrop, #welcomeModal{display:none !important;}
+    .searchlist, .popover, #helpBackdrop, #helpModal, #welcomeBackdrop, #welcomeModal, #regBackdrop, #regModal, #toast{display:none !important;}
     #refImageEl{display:none !important;}
     .ubic-box.paste-hover{outline:none; background:transparent;}
     /* ESCALA REAL: exactamente 190 x 180 mm, sin borde CSS (el marco lo dibuja el propio lienzo) para que 1 unidad = 1 mm */
@@ -311,7 +320,7 @@
       <button type="button" id="btn_import" class="secondary" style="flex:1; font-size:10px; padding:5px;">📂 Cargar Proyecto</button>
       <input type="file" id="file_import" accept=".json" style="display:none;">
     </div>
-    <div class="btnrow" style="margin-top:8px;"><button type="button" id="btn_help" class="secondary" style="width:100%;">❓ Cómo usar</button></div>
+    <div class="btnrow" style="margin-top:8px;"><button type="button" id="btn_help" class="secondary" style="flex:1;">❓ Cómo usar</button><button type="button" id="btn_misdatos" class="secondary" style="flex:1;">👤 Mis datos</button></div>
   </div>
 </div>
 
@@ -397,7 +406,7 @@
 
 <div id="welcomeBackdrop"></div>
 <div id="welcomeModal">
-  <h2>Bienvenido a SGPlan v2.4</h2>
+  <h2>Bienvenido a SGPlan v2.5</h2>
   <p class="sub2">Generador de Planimetría Pericial · Sgto. Sánchez García</p>
   <p style="margin:0 0 4px;"><b>Cómo hacer un plano en 6 pasos:</b></p>
   <ol>
@@ -457,6 +466,27 @@
     <button type="button" onclick="document.getElementById('helpClose').click()" style="width:100%; padding:10px; font-size:14px;">¡Entendido, a trabajar!</button>
   </div>
 </div>
+<div id="regBackdrop"></div>
+<div id="regModal" role="dialog" aria-modal="true" aria-labelledby="regTitulo">
+  <form id="formRegistro" autocomplete="on" novalidate>
+    <h2 id="regTitulo">Registro de usuario</h2>
+    <p class="nota" id="regIntro"></p>
+    <label for="regJerarquia">Jerarquía</label><input type="text" id="regJerarquia" placeholder="Ej.: Oficial Subayudante" autocomplete="organization-title">
+    <label for="regNombre">Apellido y nombre</label><input type="text" id="regNombre" autocomplete="name">
+    <div class="row2">
+      <div><label for="regLegajo">Legajo</label><input type="text" id="regLegajo" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="regDependencia">Dependencia</label><input type="text" id="regDependencia" placeholder="Ej.: D.D.P.C. La Plata"></div>
+    </div>
+    <label for="regContacto">Teléfono o mail</label><input type="text" id="regContacto" autocomplete="email">
+    <label class="aviso"><input type="checkbox" id="regAcepto"><span>Acepto que estos datos se envíen al administrador de SGPlan solo para el registro de usuarios. No se envía ningún dato de los hechos, del plano ni de las imágenes.</span></label>
+    <div class="status" id="regStatus"></div>
+    <div class="btnrow" style="margin-top:12px;flex-direction:column;">
+      <button type="submit" id="btnRegistrar" style="width:100%;padding:10px;font-size:13px;">Registrarme y empezar</button>
+      <button type="button" id="regCancelar" class="secondary" style="width:100%;display:none;">Cancelar</button>
+    </div>
+  </form>
+</div>
+<div id="toast"></div>
 <script>
 (function(){
   'use strict';
@@ -1607,7 +1637,7 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
   function buildProject(includeImages){
     const r=state.refImg;
     return {
-      app:'SGPlan', version:'2.4',
+      app:'SGPlan', version:VERSION_APP,
       dibujo: {
         points: state.points, zones: state.zones, dims: state.dims,
         walls: state.walls, lines: state.lines, curves: state.curves,
@@ -1759,6 +1789,101 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
   function showWelcomeIfFirstTime(){ try{ const seen=localStorage.getItem(SP+'welcome_seen'); if(seen) return; $('welcomeBackdrop').style.display='block'; $('welcomeModal').style.display='block'; }catch(e){} }
   $('welcomeOk').addEventListener('click', ()=>{ try{ localStorage.setItem(SP+'welcome_seen', '1'); }catch(e){} $('welcomeBackdrop').style.display='none'; $('welcomeModal').style.display='none'; });
 
+  // ---- Registro de usuarios (misma planilla que SGVial, columna "Aplicación" = SGPlan) ----
+  // Solo se envían los datos del perito, nunca datos de los hechos. Sin conexión queda pendiente y se reenvía solo.
+  const VERSION_APP='2.5';
+  const URL_REGISTRO='https://script.google.com/macros/s/AKfycby8oxzNK3RZpBN1eZ6YP3r6RAO4GPFKmIM_7XyMU0EFtqZLBFd_y0AAJxRw_UyjUrjn/exec';
+  const CLAVE_USUARIO=SP+'usuario', CLAVE_INGRESO=SP+'ultimoIngreso';
+  const CAMPOS_REGISTRO={ jerarquia:'regJerarquia', nombre:'regNombre', legajo:'regLegajo', dependencia:'regDependencia', contacto:'regContacto' };
+  const lsGet=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
+  const lsSet=(k,v)=>{ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } };
+  const hoyISO=()=>new Date().toISOString().slice(0,10);
+  let registroInicial=false, toastTimer=null;
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ t.style.display='none'; }, 3500); }
+  function regUsuario(){ try{ return JSON.parse(lsGet(CLAVE_USUARIO)||'null'); }catch(e){ return null; } }
+  function regGuardar(datos){
+    const previo=regUsuario();
+    const u=Object.assign({ id:(previo&&previo.id) || (crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2)), registrado:(previo&&previo.registrado) || new Date().toISOString() }, datos, { enviado:false });
+    lsSet(CLAVE_USUARIO, JSON.stringify(u)); return u;
+  }
+  function regPlataforma(){
+    const ua=navigator.userAgent;
+    const so=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'Otro';
+    const nav=/Edg\//.test(ua)?'Edge':/CriOS|Chrome/.test(ua)?'Chrome':/FxiOS|Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'Otro';
+    return so+' · '+nav;
+  }
+  // Solo se envía si la planilla ya tiene la versión con la columna "Aplicación" (si no, quedaría anotado como SGVial)
+  let planillaLista=null;
+  async function planillaAceptaSGPlan(){
+    if(planillaLista!==null) return planillaLista;
+    try{ const r=await fetch(URL_REGISTRO); const j=await r.json(); planillaLista=!!(j && Array.isArray(j.aplicaciones) && j.aplicaciones.includes('SGPlan')); }
+    catch(e){ return false; }
+    return planillaLista;
+  }
+  async function regEnviar(cuerpo){
+    if(!URL_REGISTRO || !navigator.onLine || location.protocol==='file:') return false;
+    if(!(await planillaAceptaSGPlan())) return false;
+    try{
+      const r=await fetch(URL_REGISTRO, { method:'POST', body:JSON.stringify(Object.assign({ app:'SGPlan', version:VERSION_APP, plataforma:regPlataforma() }, cuerpo)), headers:{ 'Content-Type':'text/plain;charset=utf-8' } });
+      const j=await r.json().catch(()=>({ ok:r.ok }));
+      return !!j.ok;
+    }catch(e){ return false; }
+  }
+  async function sincronizarRegistro(){
+    const u=regUsuario(); if(!u || u.enviado) return !!u;
+    const ok=await regEnviar(Object.assign({ tipo:'registro' }, u));
+    if(ok) lsSet(CLAVE_USUARIO, JSON.stringify(Object.assign({}, u, { enviado:true })));
+    return ok;
+  }
+  async function registrarIngreso(){
+    const u=regUsuario(); if(!u || lsGet(CLAVE_INGRESO)===hoyISO()) return false;
+    const ok=await regEnviar({ tipo:'ingreso', id:u.id, legajo:u.legajo, nombre:u.nombre });
+    if(ok) lsSet(CLAVE_INGRESO, hoyISO());
+    return ok;
+  }
+  function completarPeritoDesdeUsuario(u){
+    if(!u) return;
+    if(!$('f_nombre').value.trim()) $('f_nombre').value=u.nombre||'';
+    if(!$('f_grado').value.trim()) $('f_grado').value=u.jerarquia||'';
+    if(!$('f_legajo').value.trim()) $('f_legajo').value=u.legajo||'';
+    renderFirma();
+  }
+  function mostrarRegistro(inicial){
+    registroInicial=inicial;
+    // Si ya se registró en SGVial en esta misma PC/navegador, se precargan esos datos
+    let u=regUsuario();
+    if(!u){ try{ u=JSON.parse(lsGet('sgvial.usuario')||'null'); }catch(e){ u=null; } }
+    if(!u) u={ nombre:$('f_nombre').value, jerarquia:$('f_grado').value, legajo:$('f_legajo').value };
+    Object.entries(CAMPOS_REGISTRO).forEach(([k,id])=>{ $(id).value=u[k]||''; });
+    $('regAcepto').checked=!inicial;
+    $('regTitulo').textContent=inicial?'Registro de usuario':'👤 Mis datos de usuario';
+    $('regIntro').textContent=inicial?'Para usar SGPlan registrate una sola vez. Si no tenés conexión, se envía después automáticamente.':'Podés corregir tus datos: se vuelven a enviar.';
+    $('regCancelar').style.display=inicial?'none':'block';
+    $('btnRegistrar').textContent=inicial?'Registrarme y empezar':'Guardar mis datos';
+    $('regStatus').textContent=''; $('regStatus').className='status';
+    $('regBackdrop').style.display='block'; $('regModal').style.display='block';
+    setTimeout(()=>{ const vacio=Object.values(CAMPOS_REGISTRO).find(id=>!$(id).value.trim()); $(vacio||'regJerarquia').focus(); }, 50);
+  }
+  function cerrarRegistro(){ $('regBackdrop').style.display='none'; $('regModal').style.display='none'; }
+  $('btn_misdatos').addEventListener('click', ()=>mostrarRegistro(false));
+  $('regCancelar').addEventListener('click', cerrarRegistro);
+  $('formRegistro').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const datos=Object.fromEntries(Object.entries(CAMPOS_REGISTRO).map(([k,id])=>[k, $(id).value.trim()]));
+    const st=$('regStatus');
+    if(Object.values(datos).some(v=>!v)){ st.textContent='Completá todos los datos.'; st.className='status err'; return; }
+    if(!$('regAcepto').checked){ st.textContent='Tenés que aceptar el aviso para registrarte.'; st.className='status err'; return; }
+    const u=regGuardar(datos);
+    cerrarRegistro();
+    completarPeritoDesdeUsuario(u);
+    const eraInicial=registroInicial;
+    if(eraInicial) showWelcomeIfFirstTime();
+    const enviado=await sincronizarRegistro();
+    toast(enviado?'✅ Registro enviado':'Registro guardado: se enviará cuando haya conexión');
+    registrarIngreso().catch(()=>{});
+  });
+  window.addEventListener('online', ()=>{ sincronizarRegistro().then(()=>registrarIngreso()).catch(()=>{}); });
+
   // Autoguardado: cada 1 minuto y al cerrar la pestaña. Guarda el proyecto completo
   // (si las imágenes no entran en el almacenamiento del navegador, guarda sin imágenes).
   let lastDraft='';
@@ -1808,7 +1933,11 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
     if(!history.length) { pushHistory(); }
     updateUndoRedo();
     isDirty=false;
-    showWelcomeIfFirstTime();
+    // Primer uso: registro → bienvenida. Después: completar el perito con los datos registrados.
+    const usuarioReg=regUsuario();
+    if(!usuarioReg) mostrarRegistro(true);
+    else { completarPeritoDesdeUsuario(usuarioReg); showWelcomeIfFirstTime(); }
+    sincronizarRegistro().then(()=>registrarIngreso()).catch(()=>{});
   })();
 
 })();
