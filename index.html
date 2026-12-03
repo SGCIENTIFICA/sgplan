@@ -69,8 +69,9 @@
   .qpbtn{display:flex; flex-direction:column; align-items:center; gap:2px; padding:5px 2px; background:#11131a; color:#b7bfcc; border:1px solid #3a4257; font-size:8px; line-height:1.1; text-align:center; border-radius:3px;}
   .qpbtn svg{width:20px; height:20px;}
   .qpbtn svg *{stroke:#e7e9ee !important;} .qpbtn svg circle[fill="#dbe9d8"]{fill:#3a5a42 !important;} .qpbtn svg [fill="#8a1f1f"]{fill:#c05252 !important;} .qpbtn svg [fill="#111"]{fill:#e7e9ee !important;}
+  .qpbtn svg .mask{display:none;}
   .qpbtn.active{border-color:var(--warn); border-width:2px; background:#2a2410;}
-  .popover{position:fixed; z-index:1000; background:#1c2030; border:1px solid #3a4257; border-radius:5px; box-shadow:0 6px 20px rgba(0,0,0,.5); padding:10px; width:270px; font-size:12px; color:var(--ink);}
+  .popover{max-height:calc(100vh - 16px); overflow-y:auto; position:fixed; z-index:1000; background:#1c2030; border:1px solid #3a4257; border-radius:5px; box-shadow:0 6px 20px rgba(0,0,0,.5); padding:10px; width:270px; font-size:12px; color:var(--ink);}
   .popover label{font-size:10px; margin:4px 0 2px; color:#b7bfcc;}
   .popover input, .popover select, .popover textarea{font-size:11px; padding:4px;}
   .popover textarea{min-height:44px;}
@@ -150,7 +151,7 @@
     #sidebarToggle, #sidebarBackdrop{display:none !important;}
     .main{padding:0; overflow:visible; display:block; width:210mm; height:297mm;}
     .sheet, .sheet.vertical{width:210mm !important; min-height:297mm !important; border:none !important; margin:0 auto; padding: 4mm !important; box-sizing: border-box !important;}
-    .canvas-toolbar, .snap-indicator, #handlesLayer{display:none !important;}
+    .canvas-toolbar, .snap-indicator, #handlesLayer, .screen-only{display:none !important;}
     .searchlist, .popover, #helpBackdrop, #helpModal, #welcomeBackdrop, #welcomeModal, #regBackdrop, #regModal, #toast{display:none !important;}
     #refImageEl{display:none !important;}
     .ubic-box.paste-hover{outline:none; background:transparent;}
@@ -373,7 +374,7 @@
             <image id="refImageEl" x="0" y="0" width="0" height="0" opacity="0"></image>
             <rect id="gridRect" x="0" y="0" width="190" height="180" fill="url(#gridpat)" stroke="none"/>
             <g id="northGroup" transform="translate(180,10)"><g id="northArrow"><path d="M0,-4 L1.5,2 L0,0.5 L-1.5,2 Z" fill="#111"/></g><text x="0" y="-5" font-size="2.5" text-anchor="middle" font-weight="bold">NORTE</text></g>
-            <g id="baselineLayer"></g><g id="wallsLayer"></g><g id="linesLayer"></g><g id="curvesLayer"></g><g id="zonesLayer"></g><g id="dimsLayer"></g><g id="pointsLayer"></g><g id="textsLayer"></g><g id="handlesLayer"></g>
+            <g id="baselineLayer"></g><g id="wallsLayer"></g><g id="linesLayer"></g><g id="curvesLayer"></g><g id="zonesLayer"></g><g id="cutsLayer"></g><g id="dimsLayer"></g><g id="pointsLayer"></g><g id="textsLayer"></g><g id="handlesLayer"></g>
             <polyline id="wallPreview" points="" fill="none" stroke="#2563eb" stroke-width="0.5" stroke-dasharray="1 1" style="display:none;"/>
             <line id="linePreview" x1="0" y1="0" x2="0" y2="0" stroke="#2563eb" stroke-width="0.5" stroke-dasharray="1 1" style="display:none;"/>
             <path id="curvePreview" d="" fill="none" stroke="#2563eb" stroke-width="0.5" stroke-dasharray="1 1" style="display:none;"/>
@@ -406,7 +407,7 @@
 
 <div id="welcomeBackdrop"></div>
 <div id="welcomeModal">
-  <h2>Bienvenido a SGPlan v2.5</h2>
+  <h2>Bienvenido a SGPlan v2.6</h2>
   <p class="sub2">Generador de Planimetría Pericial · Sgto. Sánchez García</p>
   <p style="margin:0 0 4px;"><b>Cómo hacer un plano en 6 pasos:</b></p>
   <ol>
@@ -439,11 +440,12 @@
   
   <p><b>4. Herramientas de Dibujo:</b> Usá las teclas numéricas de tu teclado para cambiar rápidamente de herramienta:</p>
   <ul style="margin-top:5px; margin-bottom:15px; padding-left:22px; color:#b7bfcc;">
-    <li><b>[1] Punto 📍:</b> Para colocar indicios (autos, impactos, árboles). <i>Doble clic sobre el ícono para editar la letra, descripción o rotarlo.</i></li>
-    <li><b>[2] Zona 🔲:</b> Hacé clic y arrastrá para crear áreas (terrenos, calzadas). <i>Clic derecho sobre la zona para cambiar el color de relleno.</i></li>
+    <li><b>[1] Punto 📍:</b> Para colocar indicios y objetos (autos, impactos, puertas, muebles). El rótulo es opcional: solo aparece si lo escribís. <i>Doble clic para editar; clic derecho para girar, espejar (↔ ↕), agrandar, traer al frente o enviar atrás.</i></li>
+    <li><b>Señal de evidencia:</b> en Puntos → Viales. Círculo con el número (C1, D2…) y una línea fina que va hasta la evidencia. Seleccionala y arrastrá el punto azul para estirar la línea.</li>
+    <li><b>[2] Zona 🔲:</b> Hacé clic y arrastrá para crear áreas (terrenos, calzadas). <i>Clic derecho para editar o girar; seleccionada, se gira también con el punto azul de arriba.</i></li>
     <li><b>[3] Cota 📏:</b> Hacé clic y arrastrá para medir. <i>Escribí el valor a mano. Doble clic para ocultar el texto si solo querés la línea.</i></li>
     <li><b>[4] Muro 🧱:</b> Hacé clic para ir marcando los vértices de las paredes. <i>Doble clic para terminar el muro. Con el muro seleccionado: Alt + clic agrega un vértice y doble clic sobre un vértice lo borra.</i></li>
-    <li><b>[5] Línea 📏:</b> Igual que el muro pero para límites simples (no pide medidas).</li>
+    <li><b>[5] Línea 📏:</b> Igual que el muro pero para límites simples (no pide medidas). Con <i>Línea blanca</i> podés tapar un tramo de una línea o muro negro (por ejemplo, para abrir un vano).</li>
     <li><b>[6] Curva 〰️:</b> Clic para agregar puntos. El sistema suaviza la curva sola. <i>Doble clic para terminar.</i></li>
     <li><b>[7] Texto 🔤:</b> Hacé clic donde quieras escribir. <i>Doble clic para cambiar a negrita, cursiva o subrayado.</i></li>
   </ul>
@@ -514,7 +516,7 @@
   let selectedId=null;
   let dragTarget=null;
   let didDrag=false;
-  let suppressNextClick=false;
+  let suppressClickUntil=0; // tras un arrastre, el clic que dispara el navegador se ignora (solo por un instante)
   let spaceDown=false;
   let panState=null;
   let baselineTemp=null;
@@ -543,7 +545,9 @@
     input.addEventListener('blur', ()=>setTimeout(()=>{ list.style.display='none'; },150));
     list.addEventListener('mousedown', (e)=>{ const d=e.target.closest('[data-v]'); if(d){ input.value=d.dataset.v; list.style.display='none'; input.dispatchEvent(new Event('input')); if(onPick) onPick(d.dataset.v); } });
   }
-  function iconSvg(type){
+  // k = tamaño elegido. Las aberturas (puertas, ventanas, portón) crecen solo en ancho: el grosor de pared y de trazo queda fijo.
+  function iconSvg(type, k){
+    k=k||1; const n=v=>+(v*k).toFixed(3);
     switch(type){
       case 'generic': return '<circle r="3" fill="#fff" stroke="#111" stroke-width="0.5"/>';
       case 'auto': return '<rect x="-4" y="-2" width="8" height="4" rx="1" fill="#fff" stroke="#111" stroke-width="0.5"/><line x1="-1.5" y1="-2" x2="-1.5" y2="2" stroke="#111" stroke-width="0.3"/><line x1="1.5" y1="-2" x2="1.5" y2="2" stroke="#111" stroke-width="0.3"/><path d="M4,-2 L6,0 L4,2 Z" fill="#111"/>';
@@ -559,9 +563,9 @@
       case 'arbol': return '<circle r="2.8" fill="#dbe9d8" stroke="#2f5a34" stroke-width="0.5"/><circle r="0.8" fill="#2f5a34"/>';
       case 'cota': return '<path d="M0,-3 L2.5,1 L-2.5,1 Z" fill="#fff" stroke="#111" stroke-width="0.5"/><text y="0.5" font-size="2" text-anchor="middle">z</text>';
       case 'corte': return '<line x1="-3" y1="0" x2="3" y2="0" stroke="#111" stroke-width="1"/>';
-      case 'puerta': return '<line x1="-2.5" y1="2.5" x2="-2.5" y2="-2.5" stroke="#111" stroke-width="0.6"/><path d="M-2.5,-2.5 A5,5 0 0,1 2.5,2.5" fill="none" stroke="#111" stroke-width="0.3" stroke-dasharray="0.5 0.5"/><line x1="-2.5" y1="-2.5" x2="2.5" y2="2.5" stroke="#111" stroke-width="0.5"/>';
-      case 'ventana': return '<line x1="-3.5" y1="-0.8" x2="3.5" y2="-0.8" stroke="#111" stroke-width="0.5"/><line x1="-3.5" y1="0.8" x2="3.5" y2="0.8" stroke="#111" stroke-width="0.5"/><line x1="-3.5" y1="-1.5" x2="-3.5" y2="1.5" stroke="#111" stroke-width="0.5"/><line x1="3.5" y1="-1.5" x2="3.5" y2="1.5" stroke="#111" stroke-width="0.5"/>';
-      case 'ventana_balcon': return '<line x1="-4" y1="-1" x2="4" y2="-1" stroke="#111" stroke-width="0.5"/><line x1="-4" y1="0" x2="4" y2="0" stroke="#111" stroke-width="0.5"/><line x1="-4" y1="-2" x2="-4" y2="1" stroke="#111" stroke-width="0.5"/><line x1="4" y1="-2" x2="4" y2="1" stroke="#111" stroke-width="0.5"/><line x1="-4" y1="2" x2="4" y2="2" stroke="#111" stroke-width="0.4"/><line x1="-4" y1="2" x2="-4" y2="3" stroke="#111" stroke-width="0.3"/><line x1="0" y1="2" x2="0" y2="3" stroke="#111" stroke-width="0.3"/><line x1="4" y1="2" x2="4" y2="3" stroke="#111" stroke-width="0.3"/><line x1="-4" y1="3" x2="4" y2="3" stroke="#111" stroke-width="0.4"/>';
+      case 'puerta': { const w=n(2.5), w2=n(5); return '<rect class="mask" x="'+(-w)+'" y="-0.7" width="'+(2*w)+'" height="1.4" fill="#fff" stroke="none"/><line x1="'+(-w)+'" y1="-0.7" x2="'+(-w)+'" y2="0.7" stroke="#111" stroke-width="0.3"/><line x1="'+w+'" y1="-0.7" x2="'+w+'" y2="0.7" stroke="#111" stroke-width="0.3"/><line x1="'+(-w)+'" y1="0" x2="'+(-w)+'" y2="'+(-w2)+'" stroke="#111" stroke-width="0.5"/><path d="M'+(-w)+','+(-w2)+' A'+w2+','+w2+' 0 0,1 '+w+',0" fill="none" stroke="#111" stroke-width="0.25" stroke-dasharray="0.6 0.5"/>'; }
+      case 'ventana': { const w=n(3.5); return '<rect class="mask" x="'+(-w)+'" y="-0.8" width="'+(2*w)+'" height="1.6" fill="#fff" stroke="none"/><line x1="'+(-w)+'" y1="-0.8" x2="'+w+'" y2="-0.8" stroke="#111" stroke-width="0.5"/><line x1="'+(-w)+'" y1="0.8" x2="'+w+'" y2="0.8" stroke="#111" stroke-width="0.5"/><line x1="'+(-w)+'" y1="0" x2="'+w+'" y2="0" stroke="#111" stroke-width="0.2"/><line x1="'+(-w)+'" y1="-1.5" x2="'+(-w)+'" y2="1.5" stroke="#111" stroke-width="0.5"/><line x1="'+w+'" y1="-1.5" x2="'+w+'" y2="1.5" stroke="#111" stroke-width="0.5"/>'; }
+      case 'ventana_balcon': { const w=n(4); return '<rect class="mask" x="'+(-w)+'" y="-1.4" width="'+(2*w)+'" height="1.8" fill="#fff" stroke="none"/><line x1="'+(-w)+'" y1="-1" x2="'+w+'" y2="-1" stroke="#111" stroke-width="0.5"/><line x1="'+(-w)+'" y1="0" x2="'+w+'" y2="0" stroke="#111" stroke-width="0.5"/><line x1="'+(-w)+'" y1="-2" x2="'+(-w)+'" y2="1" stroke="#111" stroke-width="0.5"/><line x1="'+w+'" y1="-2" x2="'+w+'" y2="1" stroke="#111" stroke-width="0.5"/><line x1="'+(-w)+'" y1="2" x2="'+w+'" y2="2" stroke="#111" stroke-width="0.4"/><line x1="'+(-w)+'" y1="2" x2="'+(-w)+'" y2="3" stroke="#111" stroke-width="0.3"/><line x1="0" y1="2" x2="0" y2="3" stroke="#111" stroke-width="0.3"/><line x1="'+w+'" y1="2" x2="'+w+'" y2="3" stroke="#111" stroke-width="0.3"/><line x1="'+(-w)+'" y1="3" x2="'+w+'" y2="3" stroke="#111" stroke-width="0.4"/>'; }
       case 'inmueble': return '<rect x="-3.5" y="-3.5" width="7" height="7" fill="#fff" stroke="#111" stroke-width="0.5"/><rect x="-2" y="-2" width="1" height="1" fill="#111"/><rect x="1" y="-2" width="1" height="1" fill="#111"/><rect x="-2" y="0" width="1" height="1" fill="#111"/><rect x="1" y="0" width="1" height="1" fill="#111"/><rect x="-1" y="1.5" width="2" height="1.5" fill="none" stroke="#111" stroke-width="0.3"/>';
       case 'flecha': return '<line x1="-5" y1="0" x2="3" y2="0" stroke="#111" stroke-width="0.8" stroke-linecap="round"/><path d="M3,-2 L6,0 L3,2 Z" fill="#111" stroke="#111" stroke-width="0.2"/>';
       case 'hemgoteo': return '<circle cx="-1.5" cy="-1" r="0.5" fill="#8a1f1f"/><circle cx="0.8" cy="0.3" r="0.6" fill="#8a1f1f"/><circle cx="-0.5" cy="1.8" r="0.4" fill="#8a1f1f"/><circle cx="2" cy="-1.5" r="0.4" fill="#8a1f1f"/><circle cx="-2.3" cy="1" r="0.3" fill="#8a1f1f"/>';
@@ -571,22 +575,26 @@
       case 'banera': return '<rect x="-3.5" y="-1.8" width="7" height="3.6" rx="0.8" fill="#fff" stroke="#111" stroke-width="0.4"/><circle cx="2.5" cy="0" r="0.3" fill="#111"/>';
       case 'ducha': return '<rect x="-2.5" y="-2.5" width="5" height="5" fill="#fff" stroke="#111" stroke-width="0.4"/><circle cx="0" cy="0" r="0.8" fill="none" stroke="#111" stroke-width="0.3"/><line x1="-1.5" y1="1.5" x2="1.5" y2="-1.5" stroke="#111" stroke-width="0.2"/>';
       case 'pileta_cocina': return '<rect x="-2.8" y="-2" width="5.6" height="4" rx="0.5" fill="#fff" stroke="#111" stroke-width="0.4"/><rect x="-2" y="-1.2" width="4" height="2.4" fill="none" stroke="#111" stroke-width="0.3"/><circle cx="0" cy="0" r="0.4" fill="#111"/>';
-      case 'heladera': return '<rect x="-2.2" y="-2.8" width="4.4" height="5.6" fill="#fff" stroke="#111" stroke-width="0.4"/><line x1="-2.2" y1="-0.8" x2="2.2" y2="-0.8" stroke="#111" stroke-width="0.3"/><line x1="1.5" y1="-2" x2="1.5" y2="-1.2" stroke="#111" stroke-width="0.4"/>';
+      case 'heladera': return '<rect x="-2.5" y="-2.5" width="5" height="5" fill="#fff" stroke="#111" stroke-width="0.4"/><line x1="-2.5" y1="1.9" x2="2.5" y2="1.9" stroke="#111" stroke-width="0.3"/><text x="0" y="0.7" font-size="2.6" font-weight="bold" text-anchor="middle" fill="#111" font-family="Arial">H</text>';
       case 'cocina': return '<rect x="-3.2" y="-2.2" width="6.4" height="4.4" fill="#fff" stroke="#111" stroke-width="0.4"/><circle cx="-1.5" cy="0" r="0.8" fill="none" stroke="#111" stroke-width="0.3"/><circle cx="1.5" cy="0" r="0.8" fill="none" stroke="#111" stroke-width="0.3"/>';
       case 'cama': return '<rect x="-3" y="-3.5" width="6" height="7" fill="#fff" stroke="#111" stroke-width="0.4"/><rect x="-3" y="-3.5" width="6" height="1.5" fill="#eee" stroke="#111" stroke-width="0.3"/><line x1="-3" y1="-2" x2="3" y2="-2" stroke="#111" stroke-width="0.2"/>';
       case 'mesa': return '<circle r="3" fill="#fff" stroke="#111" stroke-width="0.4"/><circle r="0.5" fill="none" stroke="#111" stroke-width="0.3"/>';
+      case 'mesa_rect': { const ch=(x,y)=>'<rect x="'+(x-0.8)+'" y="'+(y-0.6)+'" width="1.6" height="1.2" rx="0.2" fill="#fff" stroke="#111" stroke-width="0.3"/>'; return ch(-2.5,-2.8)+ch(0,-2.8)+ch(2.5,-2.8)+ch(-2.5,2.8)+ch(0,2.8)+ch(2.5,2.8)+'<rect x="-4" y="-2" width="8" height="4" fill="#fff" stroke="#111" stroke-width="0.4"/>'; }
+      case 'mesa_sillas': { const ch=(x,y)=>'<rect x="'+(x-0.8)+'" y="'+(y-0.8)+'" width="1.6" height="1.6" rx="0.2" fill="#fff" stroke="#111" stroke-width="0.3"/>'; return ch(0,-3.3)+ch(3.3,0)+ch(0,3.3)+ch(-3.3,0)+'<circle r="2.5" fill="#fff" stroke="#111" stroke-width="0.4"/>'; }
+      case 'senal': return '<line x1="0.6" y1="0.6" x2="5" y2="5" stroke="#111" stroke-width="0.35"/><circle cx="5" cy="5" r="0.5" fill="#111"/><circle cx="-1.5" cy="-1.5" r="3" fill="#fff" stroke="#111" stroke-width="0.8"/><text x="-1.5" y="-0.6" font-size="2.4" font-weight="bold" text-anchor="middle" fill="#111" font-family="Arial">A1</text>';
       case 'silla': return '<rect x="-1.5" y="-1.5" width="3" height="3" fill="#fff" stroke="#111" stroke-width="0.4"/><rect x="-2" y="-2.2" width="4" height="0.7" fill="#fff" stroke="#111" stroke-width="0.3"/>';
-      case 'porton': return '<line x1="-4" y1="0" x2="4" y2="0" stroke="#111" stroke-width="0.8"/><line x1="-4" y1="-0.8" x2="-4" y2="0.8" stroke="#111" stroke-width="0.5"/><line x1="4" y1="-0.8" x2="4" y2="0.8" stroke="#111" stroke-width="0.5"/><line x1="0" y1="-0.5" x2="0" y2="0.5" stroke="#111" stroke-width="0.3"/>';
-      case 'puerta_doble': return '<line x1="-4.5" y1="0" x2="0" y2="0" stroke="#111" stroke-width="0.6"/><line x1="0" y1="0" x2="4.5" y2="0" stroke="#111" stroke-width="0.6"/><path d="M-4.5,-2.5 A4.5,4.5 0 0,1 0,0" fill="none" stroke="#111" stroke-width="0.3" stroke-dasharray="0.5 0.5"/><path d="M4.5,-2.5 A4.5,4.5 0 0,0 0,0" fill="none" stroke="#111" stroke-width="0.3" stroke-dasharray="0.5 0.5"/>';
+      case 'porton': { const w=n(4); return '<rect class="mask" x="'+(-w)+'" y="-0.7" width="'+(2*w)+'" height="1.4" fill="#fff" stroke="none"/><line x1="'+(-w)+'" y1="0" x2="'+w+'" y2="0" stroke="#111" stroke-width="0.8"/><line x1="'+(-w)+'" y1="-0.8" x2="'+(-w)+'" y2="0.8" stroke="#111" stroke-width="0.5"/><line x1="'+w+'" y1="-0.8" x2="'+w+'" y2="0.8" stroke="#111" stroke-width="0.5"/><line x1="0" y1="-0.5" x2="0" y2="0.5" stroke="#111" stroke-width="0.3"/>'; }
+      case 'puerta_doble': { const w=n(4.5); return '<rect class="mask" x="'+(-w)+'" y="-0.7" width="'+(2*w)+'" height="1.4" fill="#fff" stroke="none"/><line x1="'+(-w)+'" y1="-0.7" x2="'+(-w)+'" y2="0.7" stroke="#111" stroke-width="0.3"/><line x1="'+w+'" y1="-0.7" x2="'+w+'" y2="0.7" stroke="#111" stroke-width="0.3"/><line x1="'+(-w)+'" y1="0" x2="'+(-w)+'" y2="'+(-w)+'" stroke="#111" stroke-width="0.5"/><line x1="'+w+'" y1="0" x2="'+w+'" y2="'+(-w)+'" stroke="#111" stroke-width="0.5"/><path d="M'+(-w)+','+(-w)+' A'+w+','+w+' 0 0,1 0,0" fill="none" stroke="#111" stroke-width="0.25" stroke-dasharray="0.6 0.5"/><path d="M'+w+','+(-w)+' A'+w+','+w+' 0 0,0 0,0" fill="none" stroke="#111" stroke-width="0.25" stroke-dasharray="0.6 0.5"/>'; }
       default: return '<circle r="2.5" fill="#fff" stroke="#111" stroke-width="0.5"/>';
     }
   }
-  const GRAF_LABELS={ generic:'Indicio', auto:'Auto', camioneta:'Camioneta', moto:'Moto', camion:'Camión', colectivo:'Colectivo', bicicleta:'Bici', vehiculo:'Vehículo', impacto:'Impacto', victima:'Víctima', poste:'Poste', arbol:'Árbol', cota:'Cota', corte:'Corte', puerta:'Puerta', ventana:'Ventana', ventana_balcon:'V. balcón', inmueble:'Inmueble', flecha:'Flecha', hemgoteo:'Hem. goteo', hemcharco:'Hem. charco', edificado:'Edificado', terreno:'Terreno', vereda:'Vereda', calzada:'Calzada', banquina:'Banquina', prestamo:'Préstamo', destacado:'Destacado', agua:'Agua', wall:'Muro', curve:'Curva', line:'Línea', inodoro:'Inodoro', lavatorio:'Lavatorio', banera:'Bañera', ducha:'Ducha', pileta_cocina:'Pileta', heladera:'Heladera', cocina:'Cocina', cama:'Cama', mesa:'Mesa', silla:'Silla', porton:'Portón', puerta_doble:'Puerta doble' };
+  const GRAF_LABELS={ generic:'Indicio', auto:'Auto', camioneta:'Camioneta', moto:'Moto', camion:'Camión', colectivo:'Colectivo', bicicleta:'Bici', vehiculo:'Vehículo', impacto:'Impacto', victima:'Víctima', poste:'Poste', arbol:'Árbol', cota:'Cota', corte:'Corte', puerta:'Puerta', ventana:'Ventana', ventana_balcon:'V. balcón', inmueble:'Inmueble', flecha:'Flecha', hemgoteo:'Hem. goteo', hemcharco:'Hem. charco', edificado:'Edificado', terreno:'Terreno', vereda:'Vereda', calzada:'Calzada', banquina:'Banquina', prestamo:'Préstamo', destacado:'Destacado', agua:'Agua', wall:'Muro', curve:'Curva', line:'Línea', inodoro:'Inodoro', lavatorio:'Lavatorio', banera:'Bañera', ducha:'Ducha', pileta_cocina:'Pileta', heladera:'Heladera', cocina:'Cocina', cama:'Cama', mesa:'Mesa', silla:'Silla', porton:'Portón', puerta_doble:'Puerta doble', senal:'Señal evidencia', mesa_rect:'Mesa c/ sillas', mesa_sillas:'Mesa red. c/ sillas' };
   const ZONE_FILLS={ none:'transparent', edificado:'rgba(0,0,0,0.08)', terreno:'rgba(90,140,90,0.14)', vereda:'rgba(150,140,120,0.22)', calzada:'rgba(50,50,55,0.30)', banquina:'rgba(196,168,104,0.28)', prestamo:'rgba(110,170,90,0.30)', destacado:'rgba(224,82,82,0.25)', agua:'rgba(100,170,220,0.28)' };
-  const POINTS_VIALES=['generic','auto','camioneta','moto','camion','colectivo','bicicleta','victima','impacto','poste','arbol','flecha','hemgoteo','hemcharco','cota','corte'];
-  const POINTS_EXTRAS=['puerta','ventana','ventana_balcon','porton','puerta_doble','inmueble','inodoro','lavatorio','banera','ducha','pileta_cocina','heladera','cocina','cama','mesa','silla'];
+  const POINTS_VIALES=['generic','senal','auto','camioneta','moto','camion','colectivo','bicicleta','victima','impacto','poste','arbol','flecha','hemgoteo','hemcharco','cota','corte'];
+  const POINTS_EXTRAS=['puerta','ventana','ventana_balcon','porton','puerta_doble','inmueble','inodoro','lavatorio','banera','ducha','pileta_cocina','heladera','cocina','cama','mesa','mesa_sillas','mesa_rect','silla'];
   const INDICIO_CODES=[{v:'',label:'Auto'},{v:'AM',label:'AM'},{v:'HF',label:'HF'},{v:'HR',label:'HR'},{v:'FP',label:'FP'},{v:'PTH',label:'PTH'},{v:'VS',label:'VS'},{v:'PR',label:'PR'},{v:'ME',label:'ME'},{v:'Acu',label:'Acu'},{v:'HD',label:'HD'},{v:'RV',label:'RV'},{v:'RT',label:'RT'},{v:'RL',label:'RL'}];
   let iconTab='viales';
+  let lineWhiteMode=false;
 
   function suggestNextLabel(prev){
     if(!prev) return 'A';
@@ -602,6 +610,14 @@
     return prev + '-2'; // fallback
   }
 
+  function updatePointHint(){
+    const w=$('indicioCodeWrap'); if(w) w.style.display=(currentPointType==='generic'||currentPointType==='senal')?'block':'none';
+    const h=$('pointHint'); if(!h) return;
+    h.textContent = currentPointType==='senal'
+      ? 'Escribí el número (ej. C1) y hacé clic donde va el círculo. Seleccionala y arrastrá el punto azul hasta la evidencia: la línea se estira. Llevalo al borde del círculo para dejarla sin línea.'
+      : OPENINGS.has(currentPointType) ? 'Hacé clic sobre un muro o línea: la abertura se coloca encima y se alinea sola. Clic derecho para espejar (↔ ↕), girar o agrandar.'
+      : 'Clic en el plano para colocarlo. El rótulo solo se pone si lo escribís. Doble clic para editar; clic derecho para girar, espejar o agrandar.';
+  }
   function renderToolBody(){
     const tb=$('toolBody');
     tb.innerHTML='';
@@ -610,17 +626,17 @@
       tb.innerHTML='<div class="icon-tabs"><button type="button" data-itab="viales" class="'+(iconTab==='viales'?'active':'')+'">Viales</button><button type="button" data-itab="extras" class="'+(iconTab==='extras'?'active':'')+'">Vivienda</button></div>'+
         '<div class="qp-grid" id="qpGrid"></div>'+
         '<div id="indicioCodeWrap" style="display:none;margin-top:8px;"><label>Código</label><select id="p_indicio_code"></select></div>'+
-        '<label>Rótulo (sugerencia)</label><input type="text" id="p_rotulo" value="'+esc(suggestNextLabel(state.lastLabel))+'" placeholder="A, B, B-1...">'+
-        '<div class="hint">Al hacer clic en el mapa se colocará directo. Editá la descripción con doble clic.</div>';
+        '<label>Rótulo (opcional)</label><input type="text" id="p_rotulo" value="" placeholder="Vacío, o A, A1, B-1...">'+
+        '<div class="hint" id="pointHint"></div>';
       const grid=$('qpGrid');
-      list.forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='qpbtn'+(t===currentPointType?' active':''); b.title=GRAF_LABELS[t]; b.innerHTML='<svg viewBox="-7 -7 14 14">'+iconSvg(t)+'</svg><span>'+GRAF_LABELS[t]+'</span>'; b.addEventListener('click', ()=>{ currentPointType=t; document.querySelectorAll('.qpbtn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); $('indicioCodeWrap').style.display=(t==='generic')?'block':'none'; }); grid.appendChild(b); });
+      list.forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='qpbtn'+(t===currentPointType?' active':''); b.title=GRAF_LABELS[t]; b.innerHTML='<svg viewBox="-7 -7 14 14">'+iconSvg(t)+'</svg><span>'+GRAF_LABELS[t]+'</span>'; b.addEventListener('click', ()=>{ currentPointType=t; document.querySelectorAll('.qpbtn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updatePointHint(); }); grid.appendChild(b); });
       const sel=$('p_indicio_code'); if(sel) { INDICIO_CODES.forEach(c=>{ const o=document.createElement('option'); o.value=c.v; o.textContent=c.label; sel.appendChild(o); }); sel.addEventListener('change', ()=>{ if(sel.value) $('p_rotulo').value=sel.value; }); }
-      $('indicioCodeWrap').style.display=(currentPointType==='generic')?'block':'none';
+      updatePointHint();
       tb.querySelectorAll('[data-itab]').forEach(b=>{ b.addEventListener('click', ()=>{ iconTab=b.dataset.itab; renderToolBody(); }); });
     } else if(activeTool==='zone'){ tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar el rectángulo.</div>'; }
     else if(activeTool==='dim'){ tb.innerHTML='<label class="chk"><input type="checkbox" id="f_snap_toggle" checked> Ajuste angular</label><label class="chk"><input type="checkbox" id="f_snap_vertices" checked> Imán a vértices y grilla</label><div class="hint">Clic y arrastrá. El valor lo escribís vos.</div>'; }
     else if(activeTool==='wall'){
-      tb.innerHTML='<div class="hint">Clic para agregar vértices. Doble clic para terminar.<br>Con un muro seleccionado: Alt + clic agrega un vértice; doble clic sobre un vértice lo borra.</div>'+
+      tb.innerHTML='<div class="hint">Clic para agregar vértices (podés arrancar desde la esquina de otro muro). Doble clic para terminar. Para mover un muro usá la herramienta Punto o clic derecho.<br>Con un muro seleccionado: Alt + clic agrega un vértice; doble clic sobre un vértice lo borra.</div>'+
       '<div class="btnrow" style="margin-top:8px; margin-bottom:8px; flex-direction:column;">'+
         '<button type="button" id="btn_pre_ochava" class="secondary" style="width:100%;font-size:10.5px;padding:6px; background:#2e7d4f; color:#fff; border-color:#1d4a2e;">🪄 Insertar Ochava (45°)</button>'+
         '<button type="button" id="btn_pre_rect" class="secondary" style="width:100%;font-size:10.5px;padding:6px; background:#2563eb; color:#fff; border-color:#1e40af;">🔲 Insertar Muro Rectangular</button>'+
@@ -658,7 +674,10 @@
           render(); scheduleHistoryPush();
       });
     } else if(activeTool==='line'){
-      tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar una línea recta sin medida.</div>';
+      tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar una línea recta sin medida.</div>'+
+        '<label class="chk" style="margin-top:6px;"><input type="checkbox" id="f_line_white"'+(lineWhiteMode?' checked':'')+'> Línea blanca (para cortar líneas negras)</label>'+
+        '<div class="hint">La línea blanca tapa muros y líneas que estén debajo. En pantalla se ve punteada gris; al imprimir es blanca.</div>';
+      $('f_line_white').addEventListener('change', e=>{ lineWhiteMode=e.target.checked; });
     } else if(activeTool==='curve'){
       tb.innerHTML='<div class="hint">Clic para agregar puntos. La curva se suaviza sola. Doble clic para terminar.<br>Con una curva seleccionada: Alt + clic agrega un punto; doble clic sobre un punto lo borra.</div>'+
       '<div class="btnrow" style="margin-top:8px; margin-bottom:8px;">'+
@@ -733,12 +752,16 @@
     if(kind==='text') return state.texts.find(o=>o.id===id);
     return null;
   }
+  function zoneCorners(o){
+    const cx=o.x+o.w/2, cy=o.y+o.h/2, r=(o.rot||0)*Math.PI/180, c=Math.cos(r), sn=Math.sin(r);
+    return [[o.x,o.y],[o.x+o.w,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]].map(([x,y])=>{ const dx=x-cx, dy=y-cy; return [cx+dx*c-dy*sn, cy+dx*sn+dy*c]; });
+  }
   function snapTarget(p, excludeId){
     const cb=$('f_snap_vertices'); if(cb && !cb.checked) return {x:p.x, y:p.y, snapped:false};
     const threshold=Math.max(1, 3*(state.view.w/VIEW_INIT.w));
     let best=null, bestD=threshold;
     state.points.forEach(o=>{ if(o.id!==excludeId){ const d=Math.hypot(p.x-o.x,p.y-o.y); if(d<bestD){bestD=d; best={x:o.x,y:o.y};} } });
-    state.zones.forEach(o=>{ if(o.id!==excludeId){ [[o.x,o.y],[o.x+o.w,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]].forEach(([x,y])=>{ const d=Math.hypot(p.x-x,p.y-y); if(d<bestD){bestD=d;best={x,y};} }); } });
+    state.zones.forEach(o=>{ if(o.id!==excludeId){ zoneCorners(o).forEach(([x,y])=>{ const d=Math.hypot(p.x-x,p.y-y); if(d<bestD){bestD=d;best={x,y};} }); } });
     state.walls.forEach(o=>{ if(o.id!==excludeId) o.points.forEach(pt=>{ const d=Math.hypot(p.x-pt.x,p.y-pt.y); if(d<bestD){bestD=d; best={x:pt.x,y:pt.y};} }); });
     state.lines.forEach(o=>{ if(o.id!==excludeId){ [[o.x1,o.y1],[o.x2,o.y2]].forEach(([x,y])=>{ const d=Math.hypot(p.x-x,p.y-y); if(d<bestD){bestD=d;best={x,y};} }); } });
     state.curves.forEach(o=>{ if(o.id!==excludeId) o.points.forEach(pt=>{ const d=Math.hypot(p.x-pt.x,p.y-pt.y); if(d<bestD){bestD=d; best={x:pt.x,y:pt.y};} }); });
@@ -755,6 +778,7 @@
     let l=x+12, t=y+12; const mL=window.innerWidth-290, mT=window.innerHeight-260;
     if(l>mL) l=Math.max(8,mL); if(t>mT) t=Math.max(8,mT);
     p.style.left=l+'px'; p.style.top=t+'px';
+    const ph=p.offsetHeight; if(t+ph>window.innerHeight-8) p.style.top=Math.max(8, window.innerHeight-8-ph)+'px';
     popoverJustOpened=true;
     setTimeout(()=>{ popoverJustOpened=false; }, 250);
   }
@@ -868,26 +892,57 @@
   }
 
   svg.addEventListener('contextmenu', function(evt){ evt.preventDefault(); const hit=evt.target.closest('[data-id]'); if(!hit) return; const kind=hit.dataset.kind; if(!kind) return; showContextMenu(evt.clientX, evt.clientY, hit.dataset.id, kind); });
+  const ARRAYS={ point:'points', zone:'zones', dim:'dims', wall:'walls', line:'lines', curve:'curves', text:'texts' };
+  // Traer al frente / enviar atrás (dentro de su propio tipo de elemento)
+  function reorderItem(id, kind, toFront){
+    const arr=state[ARRAYS[kind]]; if(!arr) return; const i=arr.findIndex(o=>o.id===id); if(i<0) return;
+    const [o]=arr.splice(i,1); if(toFront) arr.push(o); else arr.unshift(o);
+    render(); scheduleHistoryPush();
+  }
+  // Girar cualquier elemento (los muros, líneas, curvas y cotas giran sobre su centro)
+  function rotateElement(id, kind, deg){
+    const o=findElement(id, kind); if(!o) return;
+    const norm=a=>((Math.round(a*10)/10)%360+360)%360;
+    const rad=deg*Math.PI/180, c=Math.cos(rad), sn=Math.sin(rad);
+    const rp=(x,y,cx,cy)=>{ const dx=x-cx, dy=y-cy; return [Math.round((cx+dx*c-dy*sn)*100)/100, Math.round((cy+dx*sn+dy*c)*100)/100]; };
+    if(kind==='point' || kind==='text' || kind==='zone'){ o.rot=norm((o.rot!=null?o.rot:(o.type==='senal'?45:0))+deg); }
+    else if(kind==='wall' || kind==='curve'){
+      const xs=o.points.map(p=>p.x), ys=o.points.map(p=>p.y); const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
+      o.points=o.points.map(p=>{ const [x,y]=rp(p.x,p.y,cx,cy); return {x,y}; });
+    } else if(kind==='line' || kind==='dim'){
+      const cx=(o.x1+o.x2)/2, cy=(o.y1+o.y2)/2; [o.x1,o.y1]=rp(o.x1,o.y1,cx,cy); [o.x2,o.y2]=rp(o.x2,o.y2,cx,cy);
+    }
+    render(); scheduleHistoryPush();
+  }
   function showContextMenu(x,y,id,kind){
+    const obj=findElement(id, kind); if(!obj) return;
     const canResize=(kind==='point'||kind==='zone'||kind==='text');
     const canEdit=(kind==='point'||kind==='zone'||kind==='dim'||kind==='text');
+    const canFlip=(kind==='point' && obj.type!=='senal');
+    const B=(id_,txt,extra)=>'<button type="button" id="'+id_+'" class="secondary" style="flex:1;padding:4px 5px;font-size:11px;'+(extra||'')+'">'+txt+'</button>';
+    const lbl=t=>'<label style="font-size:10px;margin:2px 0 1px;">'+t+'</label>';
     let html='<div style="display:flex;flex-direction:column;gap:5px;">';
-          if(kind==='wall' || kind==='line' || kind==='curve' || kind==='dim'){
-        const obj = findElement(id, kind);
-        const currentSW = obj.strokeWidth || (kind==='wall'?0.8 : kind==='line'?0.6 : kind==='dim'?0.3 : 0.8);
-        html += '<label style="font-size:10px; margin-top:0; margin-bottom:2px;">Grosor de línea</label><input type="number" id="ctx_sw" value="'+currentSW+'" step="0.1" min="0.1" style="width:100%; padding:2px; font-size:11px; margin-bottom:5px;">';
-                const currentLT = obj.lineType || 'solid';
-        html += '<label style="font-size:10px; margin-top:0; margin-bottom:2px;">Estilo de línea</label>' +
-                '<select id="ctx_ltype" style="width:100%; padding:2px; font-size:11px; margin-bottom:5px;">' +
-                '<option value="solid" '+(currentLT==='solid'?'selected':'')+'>Línea Llena</option>' +
-                '<option value="dashed" '+(currentLT==='dashed'?'selected':'')+'>Punteada</option>' +
-                '<option value="dotted" '+(currentLT==='dotted'?'selected':'')+'>Puntos finos</option>' +
-                '<option value="dashdot" '+(currentLT==='dashdot'?'selected':'')+'>Trazo y Punto (Eje)</option>' +
-                '</select>';
+    if(kind==='wall' || kind==='line' || kind==='curve' || kind==='dim'){
+      const currentSW = obj.strokeWidth || (kind==='wall'?0.8 : kind==='line'?0.6 : kind==='dim'?0.3 : 0.8);
+      const currentLT = obj.lineType || 'solid';
+      html += lbl('Grosor de línea')+'<input type="number" id="ctx_sw" value="'+currentSW+'" step="0.1" min="0.1" style="width:100%;padding:2px;font-size:11px;">';
+      if(kind!=='dim'){
+        html += lbl('Estilo de línea')+'<select id="ctx_ltype" style="width:100%;padding:2px;font-size:11px;">'+
+          '<option value="solid" '+(currentLT==='solid'?'selected':'')+'>Línea llena</option>'+
+          '<option value="dashed" '+(currentLT==='dashed'?'selected':'')+'>Punteada</option>'+
+          '<option value="dotted" '+(currentLT==='dotted'?'selected':'')+'>Puntos finos</option>'+
+          '<option value="dashdot" '+(currentLT==='dashdot'?'selected':'')+'>Trazo y punto (eje)</option></select>';
+        html += lbl('Color')+'<select id="ctx_color" style="width:100%;padding:2px;font-size:11px;">'+
+          '<option value="black" '+(obj.color!=='white'?'selected':'')+'>Negro</option>'+
+          '<option value="white" '+(obj.color==='white'?'selected':'')+'>Blanco (corta líneas negras)</option></select>';
+      }
     }
     if(canEdit) html+='<button type="button" id="ctx_edit" class="secondary" style="width:100%;text-align:left;">✏️ Editar datos</button>';
+    html+=lbl('Girar')+'<div style="display:flex;gap:4px;">'+B('ctx_r_m15','↺ 15°')+B('ctx_r_p15','↻ 15°')+B('ctx_r_m90','↺ 90°')+B('ctx_r_p90','↻ 90°')+'</div>';
+    if(canFlip) html+='<div style="display:flex;gap:4px;">'+B('ctx_flipx','↔ Espejar')+B('ctx_flipy','↕ Espejar')+'</div>';
+    if(canResize) html+='<div style="display:flex;gap:4px;">'+B('ctx_bigger','🔍 Agrandar')+B('ctx_smaller','🔎 Achicar')+'</div>';
+    html+='<div style="display:flex;gap:4px;">'+B('ctx_front','⬆ Al frente')+B('ctx_back','⬇ Atrás')+'</div>';
     html+='<button type="button" id="ctx_dup" class="secondary" style="width:100%;text-align:left;">📋 Duplicar</button>'+
-      (canResize?'<button type="button" id="ctx_bigger" class="secondary" style="width:100%;text-align:left;">🔍 Expandir</button><button type="button" id="ctx_smaller" class="secondary" style="width:100%;text-align:left;">🔎 Achicar</button>':'')+
       '<button type="button" id="ctx_del" class="danger" style="width:100%;text-align:left;">🗑️ Eliminar</button></div>';
     showPopover(x,y,html);
     if(canEdit){
@@ -901,24 +956,24 @@
     }
     $('ctx_dup').addEventListener('click', ()=>{ duplicateItem(id,kind); hidePopover(); });
     $('ctx_del').addEventListener('click', ()=>{ deleteItem(id,kind); hidePopover(); });
-        if($('ctx_sw')){
-        $('ctx_sw').addEventListener('input', (e)=>{
-            const obj = findElement(id, kind);
-            const v = parseFloat(e.target.value);
-            if(obj && v > 0) { obj.strokeWidth = v; render(); }
-        });
-            if($('ctx_ltype')){
-        $('ctx_ltype').addEventListener('change', (e)=>{
-            const obj = findElement(id, kind);
-            if(obj) { obj.lineType = e.target.value; render(); scheduleHistoryPush(); }
-        });
+    if($('ctx_sw')){
+      $('ctx_sw').addEventListener('input', (e)=>{ const v=parseFloat(e.target.value); if(v>0){ obj.strokeWidth=v; render(); } });
+      $('ctx_sw').addEventListener('change', ()=>{ scheduleHistoryPush(); });
     }
-        $('ctx_sw').addEventListener('change', ()=>{ scheduleHistoryPush(); });
+    if($('ctx_ltype')) $('ctx_ltype').addEventListener('change', (e)=>{ obj.lineType=e.target.value; render(); scheduleHistoryPush(); });
+    if($('ctx_color')) $('ctx_color').addEventListener('change', (e)=>{ if(e.target.value==='white') obj.color='white'; else delete obj.color; render(); scheduleHistoryPush(); });
+    // girar / espejar / tamaño / orden: el menú queda abierto para repetir
+    [['ctx_r_m15',-15],['ctx_r_p15',15],['ctx_r_m90',-90],['ctx_r_p90',90]].forEach(([b,d])=>$(b).addEventListener('click', ()=>rotateElement(id,kind,d)));
+    if(canFlip){
+      $('ctx_flipx').addEventListener('click', ()=>{ obj.flipX=!obj.flipX; render(); scheduleHistoryPush(); });
+      $('ctx_flipy').addEventListener('click', ()=>{ obj.flipY=!obj.flipY; render(); scheduleHistoryPush(); });
     }
     if(canResize){
-      $('ctx_bigger').addEventListener('click', ()=>{ resizeElement(id,kind,1.2); hidePopover(); });
-      $('ctx_smaller').addEventListener('click', ()=>{ resizeElement(id,kind,1/1.2); hidePopover(); });
+      $('ctx_bigger').addEventListener('click', ()=>resizeElement(id,kind,1.2));
+      $('ctx_smaller').addEventListener('click', ()=>resizeElement(id,kind,1/1.2));
     }
+    $('ctx_front').addEventListener('click', ()=>reorderItem(id,kind,true));
+    $('ctx_back').addEventListener('click', ()=>reorderItem(id,kind,false));
   }
   function deleteItem(id,kind){
     if(kind==='point') state.points=state.points.filter(x=>x.id!==id);
@@ -943,9 +998,9 @@
     render(); scheduleHistoryPush();
   }
   function resizeElement(id, kind, factor){
-    if(kind==='point'){ const o=state.points.find(x=>x.id===id); if(!o) return; o.scale=Math.max(0.3, Math.min(3, (o.scale||1)*factor)); }
+    if(kind==='point'){ const o=state.points.find(x=>x.id===id); if(!o) return; o.scale=Math.max(0.2, Math.min(12, (o.scale||1)*factor)); }
     else if(kind==='zone'){ const o=state.zones.find(x=>x.id===id); if(!o) return; const cx=o.x+o.w/2, cy=o.y+o.h/2; o.w=Math.max(3,o.w*factor); o.h=Math.max(3,o.h*factor); o.x=cx-o.w/2; o.y=cy-o.h/2; }
-    else if(kind==='text'){ const o=state.texts.find(x=>x.id===id); if(!o) return; o.fontSize=Math.max(2, Math.min(20, (o.fontSize||4)*factor)); }
+    else if(kind==='text'){ const o=state.texts.find(x=>x.id===id); if(!o) return; o.fontSize=Math.max(1.5, Math.min(40, (o.fontSize||4)*factor)); }
     render(); scheduleHistoryPush();
   }
 
@@ -953,6 +1008,7 @@
     if(spaceDown || evt.button===1){ panState={startX:evt.clientX, startY:evt.clientY, viewX:state.view.x, viewY:state.view.y, ctm0:svg.getScreenCTM().inverse()}; evt.preventDefault(); return; }
     if(evt.button===2) return; // el clic derecho solo abre el menú contextual
     const hit=evt.target.closest('[data-id]');
+    if(placingOpeningOn(hit)) return; // la puerta/ventana se coloca sobre el muro en el clic
     const p=svgPoint(evt);
     if(state.calcoMoveMode){ dragTarget={dragType:'calco-move', startX:p.x, startY:p.y, origCx:state.refImg.cx, origCy:state.refImg.cy}; didDrag=false; return; }
     if(hit && hit.dataset.handleSub){
@@ -960,7 +1016,8 @@
       if(!selectedId) return;
       const owner=findElement(handleId, selectedId.kind);
       if(!owner) return;
-      if(selectedId.kind==='zone') dragTarget={dragType:'zone-resize', id:handleId, obj:owner, sub, startX:p.x, startY:p.y, origX:owner.x, origY:owner.y, origW:owner.w, origH:owner.h};
+      if(selectedId.kind==='zone' && sub==='zrot') dragTarget={dragType:'zone-rot', id:handleId, obj:owner};
+      else if(selectedId.kind==='zone') dragTarget={dragType:'zone-resize', id:handleId, obj:owner, sub, startX:p.x, startY:p.y, origX:owner.x, origY:owner.y, origW:owner.w, origH:owner.h};
       else if(selectedId.kind==='wall' || selectedId.kind==='curve'){ const idx=parseInt(sub.slice(1)); dragTarget={dragType:'vertex-move', id:handleId, obj:owner, idx, startX:p.x, startY:p.y, origX:owner.points[idx].x, origY:owner.points[idx].y}; }
             else if(selectedId.kind==='line'){ 
           dragTarget={dragType:'line-handle', id:handleId, obj:owner, sub, startX:p.x, startY:p.y, origX1:owner.x1, origY1:owner.y1, origX2:owner.x2, origY2:owner.y2}; 
@@ -979,7 +1036,8 @@
       didDrag=false;
       return;
     }
-    if(hit && hit.dataset.kind){
+    const drawingOver = hit && hit.dataset.kind && DRAW_TOOLS.has(activeTool) && !(selectedId && selectedId.id===hit.dataset.id);
+    if(hit && hit.dataset.kind && !drawingOver){
       const id=hit.dataset.id, kind=hit.dataset.kind;
       if(kind==='dimlabel'){
         const obj=state.dims.find(x=>x.id===id);
@@ -1049,26 +1107,35 @@
       else if(dt.dragType==='dim-handle'){ if(dt.sub==='p1'){ dt.obj.x1=dt.origX+dx; dt.obj.y1=dt.origY+dy; } else { dt.obj.x2=dt.origX+dx; dt.obj.y2=dt.origY+dy; } render(); }
       else if(dt.dragType==='dim-move'){ dt.obj.x1=dt.origX1+dx; dt.obj.y1=dt.origY1+dy; dt.obj.x2=dt.origX2+dx; dt.obj.y2=dt.origY2+dy; render(); }
       else if(dt.dragType==='dimlabel'){ dt.obj.labelOffsetX=dt.origOX+dx; dt.obj.labelOffsetY=dt.origOY+dy; render(); }
-      else if(dt.dragType==='rot'){ const cx=dt.obj.x, cy=dt.obj.y; dt.obj.rot=Math.round(Math.atan2(p.y-cy, p.x-cx)*180/Math.PI); didDrag=true; render(); }
+      else if(dt.dragType==='rot'){ const cx=dt.obj.x, cy=dt.obj.y; dt.obj.rot=Math.round(Math.atan2(p.y-cy, p.x-cx)*180/Math.PI);
+        if(dt.obj.type==='senal'){ const r=3*state.iconScale*(dt.obj.scale||1); const L=Math.hypot(p.x-cx,p.y-cy)-r; dt.obj.arrowLen=L<1.5?0:Math.round(L*10)/10; }
+        didDrag=true; render(); }
+      else if(dt.dragType==='zone-rot'){ const z=dt.obj, cx=z.x+z.w/2, cy=z.y+z.h/2; let a=Math.atan2(p.y-cy, p.x-cx)*180/Math.PI+90; a=((Math.round(a)%360)+360)%360; const near=Math.round(a/15)*15; if(Math.abs(a-near)<=3) a=near%360; z.rot=a; didDrag=true; render(); }
       else if(dt.dragType==='size-drag'){
         const dist=Math.hypot(p.x-dt.centerX, p.y-dt.centerY);
         const dist0=Math.hypot(dt.startX-dt.centerX, dt.startY-dt.centerY);
         if(dist0>1){
           const factor=dist/dist0;
-          if(dt.ownerKind==='point') dt.obj.scale=Math.max(0.3, Math.min(3, dt.origScale*factor));
-          else dt.obj.fontSize=Math.max(2, Math.min(20, dt.origFont*factor));
+          if(dt.ownerKind==='point') dt.obj.scale=Math.max(0.2, Math.min(12, dt.origScale*factor));
+          else dt.obj.fontSize=Math.max(1.5, Math.min(40, dt.origFont*factor));
         }
         didDrag=true; render();
       }
       else if(dt.dragType==='zone-resize'){
         const sub=dt.sub; let nx=dt.origX, ny=dt.origY, nw=dt.origW, nh=dt.origH;
-        if(sub.includes('n')){ ny=dt.origY+dy; nh=dt.origH-dy; }
-        if(sub.includes('s')){ nh=dt.origH+dy; }
-        if(sub.includes('w')){ nx=dt.origX+dx; nw=dt.origW-dx; }
-        if(sub.includes('e')){ nw=dt.origW+dx; }
+        // si la zona está girada, el arrastre se pasa a los ejes propios de la zona
+        const zr=(dt.obj.rot||0)*Math.PI/180, zc=Math.cos(zr), zs=Math.sin(zr);
+        const ldx=dx*zc+dy*zs, ldy=-dx*zs+dy*zc;
+        if(sub.includes('n')){ ny=dt.origY+ldy; nh=dt.origH-ldy; }
+        if(sub.includes('s')){ nh=dt.origH+ldy; }
+        if(sub.includes('w')){ nx=dt.origX+ldx; nw=dt.origW-ldx; }
+        if(sub.includes('e')){ nw=dt.origW+ldx; }
         if(nw<3){ nw=3; if(sub.includes('w')) nx=dt.origX+(dt.origW-3); }
         if(nh<3){ nh=3; if(sub.includes('n')) ny=dt.origY+(dt.origH-3); }
-        dt.obj.x=nx; dt.obj.y=ny; dt.obj.w=nw; dt.obj.h=nh;
+        const ocx=dt.origX+dt.origW/2, ocy=dt.origY+dt.origH/2;
+        const lcx=nx+nw/2-ocx, lcy=ny+nh/2-ocy;
+        const wcx=ocx+lcx*zc-lcy*zs, wcy=ocy+lcx*zs+lcy*zc;
+        dt.obj.x=wcx-nw/2; dt.obj.y=wcy-nh/2; dt.obj.w=nw; dt.obj.h=nh;
         render();
       }
       return;
@@ -1080,39 +1147,44 @@
 
   svg.addEventListener('mouseup', function(evt){
     if(panState){ panState=null; return; }
-    if(dragTarget){ dragTarget=null; suppressNextClick=true; render(); scheduleHistoryPush(); return; }
+    if(dragTarget){ dragTarget=null; suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); return; }
     if(activeTool==='zone' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const r=normRect(start,p);
       $('dragPreview').style.display='none';
-      if(r.w>1 && r.h>1){ const obj={id:'zn'+Date.now(), letra:'', kind:'none', desc:'', x:r.x,y:r.y,w:r.w,h:r.h}; state.zones.push(obj); render(); openZonePopover(evt.clientX, evt.clientY, obj.id, true); }
+      if(r.w>1 && r.h>1){ const obj={id:'zn'+Date.now(), letra:'', kind:'none', desc:'', x:r.x,y:r.y,w:r.w,h:r.h}; state.zones.push(obj); suppressClickUntil=Date.now()+350; render(); openZonePopover(evt.clientX, evt.clientY, obj.id, true); }
     } else if(activeTool==='dim' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const s1=snapTarget(p, null); const s2=snapAngle(start, s1);
       $('dimPreviewLine').style.display='none';
       const dist=Math.hypot(s2.x-start.x, s2.y-start.y);
-      if(dist>1){ const obj={id:'dim'+Date.now(), x1:start.x,y1:start.y,x2:s2.x,y2:s2.y, label:'', dashed:false, hideLabel:false}; state.dims.push(obj); render(); openDimPopover(evt.clientX, evt.clientY, obj.id); }
+      if(dist>1){ const obj={id:'dim'+Date.now(), x1:start.x,y1:start.y,x2:s2.x,y2:s2.y, label:'', dashed:false, hideLabel:false}; state.dims.push(obj); suppressClickUntil=Date.now()+350; render(); openDimPopover(evt.clientX, evt.clientY, obj.id); }
     } else if(activeTool==='line' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const s1=snapTarget(p, null); const s2=snapAngle(start, s1);
       $('linePreview').style.display='none';
       const dist=Math.hypot(s2.x-start.x, s2.y-start.y);
-      if(dist>1){ const obj={id:'ln'+Date.now(), x1:start.x, y1:start.y, x2:s2.x, y2:s2.y}; state.lines.push(obj); render(); scheduleHistoryPush(); }
+      if(dist>1){ const obj={id:'ln'+Date.now(), x1:start.x, y1:start.y, x2:s2.x, y2:s2.y}; if(lineWhiteMode) obj.color='white'; state.lines.push(obj); suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); }
     }
   });
 
   svg.addEventListener('click', function(evt){
-    if(suppressNextClick){ suppressNextClick=false; return; }
+    if(Date.now()<suppressClickUntil){ suppressClickUntil=0; return; }
     if(evt.altKey && selectedId && (selectedId.kind==='wall' || selectedId.kind==='curve')) return;
     if(state.calcoMoveMode){ return; }
     const hit=evt.target.closest('[data-id]');
-    if(hit && hit.dataset.kind){ selectedId={id:hit.dataset.id, kind:hit.dataset.kind}; render(); return; }
+    if(placingOpeningOn(hit)){ placeOpeningOnWall(svgPoint(evt), hit.dataset.id, hit.dataset.kind); return; }
+    if(hit && hit.dataset.kind && !(activeTool==='wall' || activeTool==='curve')){ selectedId={id:hit.dataset.id, kind:hit.dataset.kind}; render(); return; }
     const p=svgPoint(evt);
        if(activeTool==='point'){
       const s=snapTarget(p, null);
-      const currentRotulo = $('p_rotulo').value || 'A';
+      const currentRotulo = ($('p_rotulo').value || '').trim();
       const circleLetter=$('p_rotulo_circle') ? $('p_rotulo_circle').checked : currentCircleLetter;
-      state.points.push({id:'pt'+Date.now()+Math.random().toString(16).slice(2), type:currentPointType, rotulo:currentRotulo, desc:'', x:s.x, y:s.y, rot:0, circleLetter:circleLetter});
+      const np={id:'pt'+Date.now()+Math.random().toString(16).slice(2), type:currentPointType, rotulo:currentRotulo, desc:'', x:s.x, y:s.y, rot:0, circleLetter:circleLetter};
+      if(currentPointType==='senal'){ np.rot=45; np.arrowLen=8; }
+      state.points.push(np);
+      // el rótulo no se arrastra al próximo objeto: se pone solo si el usuario lo escribe
+      $('p_rotulo').value=''; if($('p_indicio_code')) $('p_indicio_code').value='';
       render(); scheduleHistoryPush();
     }
     else if(activeTool==='wall'){ const s=snapTarget(p, null); wallTemp.push({x:s.x, y:s.y}); updateWallPreview(); }
@@ -1150,6 +1222,24 @@
     }
   });
 
+  // Aberturas (puertas, ventanas, portón): con la herramienta Punto, un clic sobre un muro o línea
+  // las coloca encima del muro, en el punto más cercano y alineadas con ese tramo.
+  // Herramientas de dibujo: empezar encima de otro elemento dibuja (no lo mueve)
+  const DRAW_TOOLS=new Set(['zone','dim','line','wall','curve']);
+  const OPENINGS=new Set(['puerta','puerta_doble','ventana','ventana_balcon','porton']);
+  function placingOpeningOn(hit){ return activeTool==='point' && OPENINGS.has(currentPointType) && hit && !hit.dataset.handleSub && (hit.dataset.kind==='wall' || hit.dataset.kind==='line'); }
+  function placeOpeningOnWall(p, id, kind){
+    const o=findElement(id, kind); if(!o) return;
+    const segs = kind==='wall' ? o.points.slice(0,-1).map((a,i)=>[a,o.points[i+1]]) : [[{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}]];
+    let best=null, bestD=Infinity;
+    segs.forEach(([a,b])=>{ const dx=b.x-a.x, dy=b.y-a.y, L=dx*dx+dy*dy; let t=L?((p.x-a.x)*dx+(p.y-a.y)*dy)/L:0; t=Math.max(0,Math.min(1,t)); const q={x:a.x+t*dx, y:a.y+t*dy}; const d=Math.hypot(p.x-q.x,p.y-q.y); if(d<bestD){ bestD=d; best={q, ang:Math.atan2(dy,dx)*180/Math.PI}; } });
+    if(!best) return;
+    let ang=Math.round(best.ang); if(ang>90) ang-=180; if(ang<=-90) ang+=180; // que la hoja abra "hacia arriba" por defecto
+    const rotulo=($('p_rotulo').value||'').trim();
+    state.points.push({id:'pt'+Date.now()+Math.random().toString(16).slice(2), type:currentPointType, rotulo, desc:'', x:Math.round(best.q.x*10)/10, y:Math.round(best.q.y*10)/10, rot:ang, circleLetter:false});
+    $('p_rotulo').value='';
+    render(); scheduleHistoryPush();
+  }
   function distToSeg(p,a,b){ const dx=b.x-a.x, dy=b.y-a.y; const L=dx*dx+dy*dy; let t=L?((p.x-a.x)*dx+(p.y-a.y)*dy)/L:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(p.x-(a.x+t*dx), p.y-(a.y+t*dy)); }
   // Alt + clic con un muro o curva seleccionado: agrega un vértice en el tramo más cercano
   svg.addEventListener('click', function(evt){
@@ -1181,12 +1271,24 @@
     const HS=1.5;
     if(selectedId.kind==='zone'){
       const pts=[{x:o.x,y:o.y,t:'nw'},{x:o.x+o.w/2,y:o.y,t:'n'},{x:o.x+o.w,y:o.y,t:'ne'},{x:o.x+o.w,y:o.y+o.h/2,t:'e'},{x:o.x+o.w,y:o.y+o.h,t:'se'},{x:o.x+o.w/2,y:o.y+o.h,t:'s'},{x:o.x,y:o.y+o.h,t:'sw'},{x:o.x,y:o.y+o.h/2,t:'w'}];
-      pts.forEach(pt=>{ layer.innerHTML+='<rect data-id="'+o.id+'" data-handle-sub="'+pt.t+'" x="'+(pt.x-HS)+'" y="'+(pt.y-HS)+'" width="'+(HS*2)+'" height="'+(HS*2)+'" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:'+handleCursor(pt.t)+';pointer-events:all;"/>'; });
+      const cx=o.x+o.w/2, cy=o.y+o.h/2;
+      let h='<g transform="rotate('+(o.rot||0)+' '+cx+' '+cy+')">';
+      h+='<line x1="'+cx+'" y1="'+o.y+'" x2="'+cx+'" y2="'+(o.y-6)+'" stroke="#2563eb" stroke-width="0.4"/>';
+      h+='<circle data-id="'+o.id+'" data-handle-sub="zrot" cx="'+cx+'" cy="'+(o.y-6)+'" r="1.5" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:grab;pointer-events:all;"><title>Girar</title></circle>';
+      pts.forEach(pt=>{ h+='<rect data-id="'+o.id+'" data-handle-sub="'+pt.t+'" x="'+(pt.x-HS)+'" y="'+(pt.y-HS)+'" width="'+(HS*2)+'" height="'+(HS*2)+'" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:'+((o.rot||0)%180===0?handleCursor(pt.t):'move')+';pointer-events:all;"/>'; });
+      layer.innerHTML+=h+'</g>';
     } else if(selectedId.kind==='wall' || selectedId.kind==='curve'){
       o.points.forEach((pt,i)=>{ layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="v'+i+'" cx="'+pt.x+'" cy="'+pt.y+'" r="'+HS+'" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:move;pointer-events:all;"/>'; });
     } else if(selectedId.kind==='line'){
       layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="p1" cx="'+o.x1+'" cy="'+o.y1+'" r="'+HS+'" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:move;pointer-events:all;"/>';
       layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="p2" cx="'+o.x2+'" cy="'+o.y2+'" r="'+HS+'" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:move;pointer-events:all;"/>';
+    } else if(selectedId.kind==='point' && o.type==='senal'){
+      const sc=state.iconScale*(o.scale||1); const r=3*sc, L=(o.arrowLen!=null?o.arrowLen:8);
+      const rad=(o.rot!=null?o.rot:45)*Math.PI/180;
+      const hx=o.x+(r+L)*Math.cos(rad), hy=o.y+(r+L)*Math.sin(rad);
+      layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="rot" cx="'+hx+'" cy="'+hy+'" r="1.5" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:grab;pointer-events:all;"><title>Arrastrar hasta la evidencia</title></circle>';
+      const sx=o.x+r*Math.cos(rad+Math.PI/2)*1.3, sy=o.y+r*Math.sin(rad+Math.PI/2)*1.3;
+      layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="size" cx="'+sx+'" cy="'+sy+'" r="'+HS+'" fill="#3dbb6f" stroke="#fff" stroke-width="0.5" style="cursor:nwse-resize;pointer-events:all;"><title>Tamaño</title></circle>';
     } else if(selectedId.kind==='point'){
       const sc=state.iconScale*(o.scale||1); const R=6*sc;
       const rad=(o.rot||0)*Math.PI/180;
@@ -1256,34 +1358,35 @@
 
     renderRefImage(); renderBaseline(); updateScalebar();
 
-    const wl=$('wallsLayer'); wl.innerHTML='';
+    // Muros, líneas y curvas. Las blancas ("corte") van en una capa superior para tapar a las negras.
+    const dashOf=o=> o.lineType==='dashed' ? ' stroke-dasharray="2 1.5"' : o.lineType==='dotted' ? ' stroke-dasharray="0.5 1.5"' : o.lineType==='dashdot' ? ' stroke-dasharray="3 1.5 0.5 1.5"' : '';
+    let wallsH='', linesH='', curvesH='', cutsH='';
+    const guide=(tag,geo)=>'<'+tag+' '+geo+' fill="none" stroke="#8fa0b5" stroke-width="0.2" stroke-dasharray="0.8 0.6" class="screen-only" style="pointer-events:none;"/>';
     if(state.visibility.walls){
       state.walls.forEach(w=>{
-        const pts=w.points.map(p=>p.x+','+p.y).join(' ');
-        wl.innerHTML+='<polyline points="'+pts+'" fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="4" data-id="'+w.id+'" data-kind="wall" style="cursor:move;pointer-events:stroke;"/>';
-        const dash = w.lineType === 'dashed' ? ' stroke-dasharray="2 1.5"' : w.lineType === 'dotted' ? ' stroke-dasharray="0.5 1.5"' : w.lineType === 'dashdot' ? ' stroke-dasharray="3 1.5 0.5 1.5"' : '';
-wl.innerHTML+='<polyline points="'+pts+'" fill="none" stroke="#111" stroke-width="'+(w.strokeWidth||0.8)+'"'+dash+' stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;"/>';
+        const geo='points="'+w.points.map(p=>p.x+','+p.y).join(' ')+'"', white=w.color==='white';
+        const h='<polyline '+geo+' fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="4" data-id="'+w.id+'" data-kind="wall" style="cursor:move;pointer-events:stroke;"/>'+
+          '<polyline '+geo+' fill="none" stroke="'+(white?'#fff':'#111')+'" stroke-width="'+(w.strokeWidth||0.8)+'"'+dashOf(w)+' stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;"/>'+(white?guide('polyline',geo):'');
+        if(white) cutsH+=h; else wallsH+=h;
       });
     }
-
-    const ll=$('linesLayer'); ll.innerHTML='';
     if(state.visibility.lines){
       state.lines.forEach(l=>{
-        ll.innerHTML+='<line x1="'+l.x1+'" y1="'+l.y1+'" x2="'+l.x2+'" y2="'+l.y2+'" stroke="rgba(0,0,0,0.001)" stroke-width="4" data-id="'+l.id+'" data-kind="line" style="cursor:move;pointer-events:stroke;"/>';
-        const dash = l.lineType === 'dashed' ? ' stroke-dasharray="2 1.5"' : l.lineType === 'dotted' ? ' stroke-dasharray="0.5 1.5"' : l.lineType === 'dashdot' ? ' stroke-dasharray="3 1.5 0.5 1.5"' : '';
-ll.innerHTML+='<line x1="'+l.x1+'" y1="'+l.y1+'" x2="'+l.x2+'" y2="'+l.y2+'" stroke="#111" stroke-width="'+(l.strokeWidth||0.6)+'"'+dash+' stroke-linecap="round" style="pointer-events:none;"/>';
+        const geo='x1="'+l.x1+'" y1="'+l.y1+'" x2="'+l.x2+'" y2="'+l.y2+'"', white=l.color==='white';
+        const h='<line '+geo+' stroke="rgba(0,0,0,0.001)" stroke-width="4" data-id="'+l.id+'" data-kind="line" style="cursor:move;pointer-events:stroke;"/>'+
+          '<line '+geo+' stroke="'+(white?'#fff':'#111')+'" stroke-width="'+(l.strokeWidth||0.6)+'"'+dashOf(l)+' stroke-linecap="'+(white?'butt':'round')+'" style="pointer-events:none;"/>'+(white?guide('line',geo):'');
+        if(white) cutsH+=h; else linesH+=h;
       });
     }
-
-    const cl=$('curvesLayer'); cl.innerHTML='';
     if(state.visibility.curves){
       state.curves.forEach(c=>{
-        const d=catmullRomPath(c.points);
-        cl.innerHTML+='<path d="'+d+'" fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="4" data-id="'+c.id+'" data-kind="curve" style="cursor:move;pointer-events:stroke;"/>';
-        const dash = c.lineType === 'dashed' ? ' stroke-dasharray="2 1.5"' : c.lineType === 'dotted' ? ' stroke-dasharray="0.5 1.5"' : c.lineType === 'dashdot' ? ' stroke-dasharray="3 1.5 0.5 1.5"' : '';
-cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.strokeWidth||0.8)+'"'+dash+' stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;"/>';
+        const geo='d="'+catmullRomPath(c.points)+'"', white=c.color==='white';
+        const h='<path '+geo+' fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="4" data-id="'+c.id+'" data-kind="curve" style="cursor:move;pointer-events:stroke;"/>'+
+          '<path '+geo+' fill="none" stroke="'+(white?'#fff':'#111')+'" stroke-width="'+(c.strokeWidth||0.8)+'"'+dashOf(c)+' stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;"/>'+(white?guide('path',geo):'');
+        if(white) cutsH+=h; else curvesH+=h;
       });
     }
+    $('wallsLayer').innerHTML=wallsH; $('linesLayer').innerHTML=linesH; $('curvesLayer').innerHTML=curvesH; $('cutsLayer').innerHTML=cutsH;
 
     const zl=$('zonesLayer'); zl.innerHTML='';
     if(state.visibility.zones){
@@ -1292,11 +1395,11 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
         const fill=ZONE_FILLS[z.kind] || 'transparent';
         const isSelected=(selectedId && selectedId.id===z.id && selectedId.kind==='zone');
         const innerPE = isSelected ? 'all' : 'none';
-        g.innerHTML =
+        g.innerHTML = '<g transform="rotate('+(z.rot||0)+' '+(z.x+z.w/2)+' '+(z.y+z.h/2)+')">'+
           '<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'" fill="'+fill+'" stroke="none" style="pointer-events:'+innerPE+';cursor:move;"/>'+
           '<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'" fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="3" style="pointer-events:stroke;cursor:move;"/>'+
           '<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'" fill="none" stroke="#333" stroke-width="0.4" style="pointer-events:none;"/>'+
-          (z.letra?'<text x="'+(z.x+1.5)+'" y="'+(z.y+4)+'" font-size="3.5" font-weight="bold" style="pointer-events:none;">'+esc(z.letra)+'</text>':'');
+          (z.letra?'<text x="'+(z.x+1.5)+'" y="'+(z.y+4)+'" font-size="3.5" font-weight="bold" style="pointer-events:none;">'+esc(z.letra)+'</text>':'')+'</g>';
         zl.appendChild(g);
       });
     }
@@ -1334,19 +1437,28 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
     if(state.visibility.points){
       state.points.forEach(p=>{
         const g=document.createElementNS(NS,'g'); g.setAttribute('data-id',p.id); g.setAttribute('data-kind','point');
-        g.setAttribute('transform','translate('+p.x+','+p.y+') rotate('+(p.rot||0)+')');
         const sc=state.iconScale*(p.scale||1);
+        if(p.type==='senal'){ g.setAttribute('transform','translate('+p.x+','+p.y+')'); g.innerHTML=senalSvg(p, sc); pl.appendChild(g); return; }
+        g.setAttribute('transform','translate('+p.x+','+p.y+') rotate('+(p.rot||0)+')');
         const maxSc=Math.max(1,sc);
         const textX=5*maxSc, textY=-3*maxSc, circleR=2.5*maxSc;
         let letterSvg='';
-        if(p.circleLetter){
-          letterSvg='<g transform="rotate('+(-(p.rot||0))+')"><circle cx="'+textX+'" cy="'+(textY-1*maxSc)+'" r="'+circleR+'" fill="#fff" stroke="#111" stroke-width="0.3" style="pointer-events:none;"/><text x="'+textX+'" y="'+textY+'" font-size="3" font-weight="bold" text-anchor="middle" dominant-baseline="middle" style="pointer-events:none;">'+esc(p.rotulo)+'</text></g>';
-        } else {
-          letterSvg='<text x="'+textX+'" y="'+textY+'" font-size="3" font-weight="bold" transform="rotate('+(-(p.rot||0))+')" style="pointer-events:none;">'+esc(p.rotulo)+'</text>';
+        if(p.rotulo){
+          if(p.circleLetter){
+            letterSvg='<g transform="rotate('+(-(p.rot||0))+')"><circle cx="'+textX+'" cy="'+textY+'" r="'+circleR+'" fill="#fff" stroke="#111" stroke-width="0.3" style="pointer-events:none;"/><text x="'+textX+'" y="'+textY+'" font-size="3" font-weight="bold" text-anchor="middle" dominant-baseline="central" style="pointer-events:none;">'+esc(p.rotulo)+'</text></g>';
+          } else {
+            letterSvg='<text x="'+textX+'" y="'+textY+'" font-size="3" font-weight="bold" transform="rotate('+(-(p.rot||0))+')" style="pointer-events:none;">'+esc(p.rotulo)+'</text>';
+          }
         }
+        const fx=p.flipX?-1:1, fy=p.flipY?-1:1, hit=6*Math.max(sc,0.7);
+        const isOpening=OPENINGS.has(p.type);
+        // aberturas: se dibujan al tamaño pedido sin engordar; resto: escala con trazo que crece moderado
+        const iconBody = isOpening ? '<g transform="scale('+fx+','+fy+')" style="pointer-events:none;">'+iconSvg(p.type, sc)+'</g>'
+          : '<g transform="scale('+(sc*fx)+','+(sc*fy)+')" style="pointer-events:none;">'+(sc===1?iconSvg(p.type):iconSvg(p.type).replace(/stroke-width="([\d.]+)"/g,(m,v)=>'stroke-width="'+(+v/Math.sqrt(sc)).toFixed(3)+'"'))+'</g>';
+        const hitBox = (p.type==='ventana'||p.type==='ventana_balcon'||p.type==='porton') ? [-4.5*sc,-3,9*sc,6.5] : [-hit,-hit,hit*2,hit*2];
         g.innerHTML =
-          '<rect x="-6" y="-6" width="12" height="12" fill="rgba(0,0,0,0.001)" stroke="none" style="cursor:move;pointer-events:all;"/>'+
-          '<g transform="scale('+sc+')" style="pointer-events:none;">'+iconSvg(p.type)+'</g>'+
+          '<rect x="'+hitBox[0]+'" y="'+hitBox[1]+'" width="'+hitBox[2]+'" height="'+hitBox[3]+'" fill="rgba(0,0,0,0.001)" stroke="none" style="cursor:move;pointer-events:all;"/>'+
+          iconBody+
           letterSvg;
         pl.appendChild(g);
       });
@@ -1377,15 +1489,28 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
 
     const usedTypes=new Set(state.points.map(p=>p.type));
     state.zones.forEach(z=>{ if(z.kind!=='none') usedTypes.add(z.kind); });
-    if(state.walls.length) usedTypes.add('wall');
-    if(state.curves.length) usedTypes.add('curve');
-    if(state.lines.length) usedTypes.add('line');
+    if(state.walls.some(o=>o.color!=='white')) usedTypes.add('wall');
+    if(state.curves.some(o=>o.color!=='white')) usedTypes.add('curve');
+    if(state.lines.some(o=>o.color!=='white')) usedTypes.add('line');
     const gl=$('grafismoList'); gl.innerHTML='';
     if(usedTypes.size===0){ gl.innerHTML='<div style="grid-column:1/3;color:#999;">— sin elementos —</div>'; }
     usedTypes.forEach(t=>{
       const svgIcon = ZONE_FILLS[t] ? '<rect x="1" y="1" width="16" height="16" fill="'+ZONE_FILLS[t]+'" stroke="#333"/>' : (t==='wall'||t==='curve'||t==='line') ? '<line x1="1" y1="9" x2="17" y2="9" stroke="#111" stroke-width="3"/>' : '<g transform="translate(9,9)">'+iconSvg(t)+'</g>';
       gl.innerHTML+='<div class="graf-item"><svg viewBox="0 0 18 18" style="width:16px;height:16px;flex-shrink:0;">'+svgIcon+'</svg><div>'+esc(GRAF_LABELS[t]||t)+'</div></div>';
     });
+  }
+
+  // Señal de evidencia: círculo con el número (siempre derecho) y flecha que apunta a la evidencia
+  function senalSvg(p, sc){
+    const r=3*sc, L=(p.arrowLen!=null?p.arrowLen:8), a=(p.rot!=null?p.rot:45)*Math.PI/180, ux=Math.cos(a), uy=Math.sin(a);
+    const label=p.rotulo||''; const fs=(label.length<=2?2.7:label.length===3?2.2:1.8)*sc;
+    const ring=Math.max(0.6, 0.75*Math.sqrt(sc)), lead=Math.max(0.2, 0.22*Math.sqrt(sc));
+    const tx=ux*(r+L), ty=uy*(r+L);
+    const leader = L>=0.8 ? '<line x1="'+(ux*r)+'" y1="'+(uy*r)+'" x2="'+tx+'" y2="'+ty+'" stroke="#111" stroke-width="'+lead+'" style="pointer-events:stroke;cursor:move;"/>'+
+      '<circle cx="'+tx+'" cy="'+ty+'" r="'+(lead*1.4)+'" fill="#111" style="pointer-events:none;"/>' : '';
+    return '<circle r="'+(r+1)+'" fill="rgba(0,0,0,0.001)" style="cursor:move;pointer-events:all;"/>'+ leader +
+      '<circle r="'+r+'" fill="#fff" stroke="#111" stroke-width="'+ring+'" style="pointer-events:none;"/>'+
+      '<text x="0" y="0" font-size="'+fs+'" font-weight="bold" font-family="Arial" text-anchor="middle" dominant-baseline="central" style="pointer-events:none;">'+esc(label)+'</text>';
   }
 
   function renderRefImage(){
@@ -1788,7 +1913,7 @@ cl.innerHTML+='<path d="'+d+'" fill="none" stroke="#111" stroke-width="'+(c.stro
 
   // ---- Registro de usuarios (misma planilla que SGVial, columna "Aplicación" = SGPlan) ----
   // Solo se envían los datos del perito, nunca datos de los hechos. Sin conexión queda pendiente y se reenvía solo.
-  const VERSION_APP='2.5';
+  const VERSION_APP='2.6';
   const URL_REGISTRO='https://script.google.com/macros/s/AKfycby8oxzNK3RZpBN1eZ6YP3r6RAO4GPFKmIM_7XyMU0EFtqZLBFd_y0AAJxRw_UyjUrjn/exec';
   const CLAVE_USUARIO=SP+'usuario', CLAVE_INGRESO=SP+'ultimoIngreso';
   const CAMPOS_REGISTRO={ jerarquia:'regJerarquia', nombre:'regNombre', legajo:'regLegajo', dependencia:'regDependencia', contacto:'regContacto' };
