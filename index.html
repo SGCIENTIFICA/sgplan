@@ -1152,19 +1152,19 @@
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const r=normRect(start,p);
       $('dragPreview').style.display='none';
-      if(r.w>1 && r.h>1){ const obj={id:'zn'+Date.now(), letra:'', kind:'none', desc:'', x:r.x,y:r.y,w:r.w,h:r.h}; state.zones.push(obj); suppressClickUntil=Date.now()+350; render(); openZonePopover(evt.clientX, evt.clientY, obj.id, true); }
+      if(r.w>1 && r.h>1){ const obj={id:'zn'+Date.now(), letra:'', kind:'none', desc:'', x:r.x,y:r.y,w:r.w,h:r.h}; state.zones.push(obj); selectedId=null; suppressClickUntil=Date.now()+350; render(); openZonePopover(evt.clientX, evt.clientY, obj.id, true); }
     } else if(activeTool==='dim' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const s1=snapTarget(p, null); const s2=snapAngle(start, s1);
       $('dimPreviewLine').style.display='none';
       const dist=Math.hypot(s2.x-start.x, s2.y-start.y);
-      if(dist>1){ const obj={id:'dim'+Date.now(), x1:start.x,y1:start.y,x2:s2.x,y2:s2.y, label:'', dashed:false, hideLabel:false}; state.dims.push(obj); suppressClickUntil=Date.now()+350; render(); openDimPopover(evt.clientX, evt.clientY, obj.id); }
+      if(dist>1){ const obj={id:'dim'+Date.now(), x1:start.x,y1:start.y,x2:s2.x,y2:s2.y, label:'', dashed:false, hideLabel:false}; state.dims.push(obj); selectedId=null; suppressClickUntil=Date.now()+350; render(); openDimPopover(evt.clientX, evt.clientY, obj.id); }
     } else if(activeTool==='line' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const s1=snapTarget(p, null); const s2=snapAngle(start, s1);
       $('linePreview').style.display='none';
       const dist=Math.hypot(s2.x-start.x, s2.y-start.y);
-      if(dist>1){ const obj={id:'ln'+Date.now(), x1:start.x, y1:start.y, x2:s2.x, y2:s2.y}; if(lineWhiteMode) obj.color='white'; state.lines.push(obj); suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); }
+      if(dist>1){ const obj={id:'ln'+Date.now(), x1:start.x, y1:start.y, x2:s2.x, y2:s2.y}; if(lineWhiteMode) obj.color='white'; state.lines.push(obj); selectedId=null; suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); }
     }
   });
 
@@ -1175,6 +1175,12 @@
     const hit=evt.target.closest('[data-id]');
     if(placingOpeningOn(hit)){ placeOpeningOnWall(svgPoint(evt), hit.dataset.id, hit.dataset.kind); return; }
     if(hit && hit.dataset.kind && !(activeTool==='wall' || activeTool==='curve')){ selectedId={id:hit.dataset.id, kind:hit.dataset.kind}; render(); return; }
+    // clic en una parte vacía con algo seleccionado: solo se suelta la selección
+    // (con Punto o Texto no se coloca nada en ese clic; con Muro/Curva el clic además marca el vértice)
+    if(selectedId && !(hit && hit.dataset.kind)){
+      selectedId=null; render();
+      if(activeTool==='point' || activeTool==='text') return;
+    }
     const p=svgPoint(evt);
        if(activeTool==='point'){
       const s=snapTarget(p, null);
@@ -1206,6 +1212,12 @@
       }
     } else { selectedId=null; render(); }
   });
+
+  document.addEventListener('mousedown', function(evt){
+    if(!selectedId || evt.button!==0) return;
+    if(svg.contains(evt.target) || $('floatPopover').contains(evt.target)) return;
+    selectedId=null; render();
+  }, true); // en captura: se evalúa antes de que el plano se redibuje y cambie el elemento clicado
 
   svg.addEventListener('dblclick', function(evt){
     if(activeTool==='wall'){ finishWall(); return; }
