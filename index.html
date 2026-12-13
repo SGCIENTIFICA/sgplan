@@ -891,7 +891,7 @@
     $('pop_delete_p').addEventListener('click', ()=>{ state.points=state.points.filter(x=>x.id!==id); if(selectedId && selectedId.id===id) selectedId=null; hidePopover(); render(); scheduleHistoryPush(); });
   }
 
-  svg.addEventListener('contextmenu', function(evt){ evt.preventDefault(); const hit=evt.target.closest('[data-id]'); if(!hit) return; const kind=hit.dataset.kind; if(!kind) return; showContextMenu(evt.clientX, evt.clientY, hit.dataset.id, kind); });
+  svg.addEventListener('contextmenu', function(evt){ evt.preventDefault(); const hit=pickHit(evt); if(!hit) return; const kind=hit.dataset.kind; if(!kind) return; showContextMenu(evt.clientX, evt.clientY, hit.dataset.id, kind); });
   const ARRAYS={ point:'points', zone:'zones', dim:'dims', wall:'walls', line:'lines', curve:'curves', text:'texts' };
   // Traer al frente / enviar atrás (dentro de su propio tipo de elemento)
   function reorderItem(id, kind, toFront){
@@ -1007,7 +1007,7 @@
   svg.addEventListener('mousedown', function(evt){
     if(spaceDown || evt.button===1){ panState={startX:evt.clientX, startY:evt.clientY, viewX:state.view.x, viewY:state.view.y, ctm0:svg.getScreenCTM().inverse()}; evt.preventDefault(); return; }
     if(evt.button===2) return; // el clic derecho solo abre el menú contextual
-    const hit=evt.target.closest('[data-id]');
+    const hit=pickHit(evt);
     if(placingOpeningOn(hit)) return; // la puerta/ventana se coloca sobre el muro en el clic
     const p=svgPoint(evt);
     if(state.calcoMoveMode){ dragTarget={dragType:'calco-move', startX:p.x, startY:p.y, origCx:state.refImg.cx, origCy:state.refImg.cy}; didDrag=false; return; }
@@ -1172,7 +1172,7 @@
     if(Date.now()<suppressClickUntil){ suppressClickUntil=0; return; }
     if(evt.altKey && selectedId && (selectedId.kind==='wall' || selectedId.kind==='curve')) return;
     if(state.calcoMoveMode){ return; }
-    const hit=evt.target.closest('[data-id]');
+    const hit=pickHit(evt);
     if(placingOpeningOn(hit)){ placeOpeningOnWall(svgPoint(evt), hit.dataset.id, hit.dataset.kind); return; }
     if(hit && hit.dataset.kind && !(activeTool==='wall' || activeTool==='curve')){ selectedId={id:hit.dataset.id, kind:hit.dataset.kind}; render(); return; }
     // clic en una parte vacía con algo seleccionado: solo se suelta la selección
@@ -1222,7 +1222,7 @@
   svg.addEventListener('dblclick', function(evt){
     if(activeTool==='wall'){ finishWall(); return; }
     if(activeTool==='curve'){ finishCurve(); return; }
-    const hit=evt.target.closest('[data-id]');
+    const hit=pickHit(evt);
     if(!hit) return;
     if(hit.dataset.kind==='point'){ openPointPopover(evt.clientX, evt.clientY, hit.dataset.id); return; }
     if(hit.dataset.kind==='text'){ openTextPopover(evt.clientX, evt.clientY, hit.dataset.id, false); return; }
@@ -1252,13 +1252,54 @@
     $('p_rotulo').value='';
     render(); scheduleHistoryPush();
   }
+  // Selección precisa: cuando varios objetos quedan bajo el cursor (por ejemplo una línea pegada
+  // al borde de un rectángulo, o dentro de un rectángulo seleccionado) se elige el que está
+  // realmente más cerca del clic, no simplemente el que está dibujado arriba.
+  // Los manejadores azules del elemento seleccionado tienen prioridad; puntos, textos y cotas también.
+  function pickHit(evt){
+    const top = evt.target && evt.target.closest ? evt.target.closest('[data-id]') : null;
+    if(top && top.dataset.handleSub) return top;
+    let els=null; try{ els=document.elementsFromPoint(evt.clientX, evt.clientY); }catch(e){}
+    if(!els) return top;
+    const p=svgPoint(evt), seen=new Set(); let best=null, bestD=Infinity;
+    for(const el of els){
+      if(!svg.contains(el)) continue;
+      const h=el.closest('[data-id]'); if(!h) continue;
+      if(h.dataset.handleSub){ if(!best) return h; continue; }
+      if(!h.dataset.kind) continue;
+      const key=h.dataset.kind+':'+h.dataset.id; if(seen.has(key)) continue; seen.add(key);
+      const d=hitDistance(h, p);
+      if(d<bestD-1e-6){ bestD=d; best=h; }
+    }
+    return best || top;
+  }
+  function hitDistance(h, p){
+    const kind=h.dataset.kind, o=findElement(h.dataset.id, kind==='dimlabel'?'dim':kind);
+    if(!o) return 99;
+    if(kind==='line') return distToSeg(p,{x:o.x1,y:o.y1},{x:o.x2,y:o.y2});
+    if(kind==='wall'){ let d=Infinity; for(let i=0;i<o.points.length-1;i++) d=Math.min(d, distToSeg(p,o.points[i],o.points[i+1])); return d; }
+    if(kind==='curve'){
+      const el=h.matches('path')?h:h.querySelector('path'); let d=Infinity;
+      try{ const L=el.getTotalLength(), n=Math.max(20, Math.min(200, Math.ceil(L/0.5))); for(let i=0;i<=n;i++){ const q=el.getPointAtLength(L*i/n); d=Math.min(d, Math.hypot(p.x-q.x,p.y-q.y)); } }
+      catch(e){ for(let i=0;i<o.points.length-1;i++) d=Math.min(d, distToSeg(p,o.points[i],o.points[i+1])); }
+      return d;
+    }
+    if(kind==='zone'){
+      const cx=o.x+o.w/2, cy=o.y+o.h/2, a=-(o.rot||0)*Math.PI/180;
+      const lx=cx+(p.x-cx)*Math.cos(a)-(p.y-cy)*Math.sin(a), ly=cy+(p.x-cx)*Math.sin(a)+(p.y-cy)*Math.cos(a);
+      const inside = lx>=o.x && lx<=o.x+o.w && ly>=o.y && ly<=o.y+o.h;
+      if(inside){ const e=Math.min(lx-o.x, o.x+o.w-lx, ly-o.y, o.y+o.h-ly); return Math.min(e, 1.2); } // interior (zona seleccionada): pierde frente a una línea justo bajo el cursor
+      const dx=Math.max(o.x-lx, 0, lx-(o.x+o.w)), dy=Math.max(o.y-ly, 0, ly-(o.y+o.h)); return Math.hypot(dx,dy);
+    }
+    return 0; // puntos, textos y cotas: siempre ganan (están arriba y son chicos)
+  }
   function distToSeg(p,a,b){ const dx=b.x-a.x, dy=b.y-a.y; const L=dx*dx+dy*dy; let t=L?((p.x-a.x)*dx+(p.y-a.y)*dy)/L:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(p.x-(a.x+t*dx), p.y-(a.y+t*dy)); }
   // Alt + clic con un muro o curva seleccionado: agrega un vértice en el tramo más cercano
   svg.addEventListener('click', function(evt){
     if(!evt.altKey || !selectedId || (selectedId.kind!=='wall' && selectedId.kind!=='curve')) return;
     const obj=findElement(selectedId.id, selectedId.kind);
     if(!obj || !obj.points || obj.points.length<2) return;
-    const hit=evt.target.closest('[data-id]');
+    const hit=pickHit(evt);
     if(hit && (hit.dataset.id!==obj.id || hit.dataset.handleSub)) return;
     const p=svgPoint(evt);
     let bestI=0, bestD=Infinity;
@@ -1975,6 +2016,15 @@
     if(ok) lsSet(CLAVE_INGRESO, hoyISO());
     return ok;
   }
+  // Si en esta misma computadora/navegador ya se registró en SGVial (mismo sitio sgcientifica.github.io),
+  // se reutilizan esos datos: no se vuelve a pedir el registro.
+  function regDesdeSGVial(){
+    let v=null; try{ v=JSON.parse(lsGet('sgvial.usuario')||'null'); }catch(e){ v=null; }
+    if(!v) return null;
+    const datos={}; for(const k of Object.keys(CAMPOS_REGISTRO)){ const x=(v[k]||'').toString().trim(); if(!x) return null; datos[k]=x; }
+    if(v.id) datos.id=v.id;
+    return regGuardar(datos);
+  }
   function completarPeritoDesdeUsuario(u){
     if(!u) return;
     if(!$('f_nombre').value.trim()) $('f_nombre').value=u.nombre||'';
@@ -2036,7 +2086,10 @@
     updateUndoRedo();
     isDirty=false;
     // Primer uso: registro → bienvenida. Después: completar el perito con los datos registrados.
-    const usuarioReg=regUsuario();
+    // Pedir al navegador que no borre estos datos por falta de espacio (el registro queda guardado en la PC)
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+    let usuarioReg=regUsuario();
+    if(!usuarioReg){ usuarioReg=regDesdeSGVial(); if(usuarioReg) toast('Usamos tus datos de SGVial: no hace falta registrarte de nuevo'); }
     if(!usuarioReg) mostrarRegistro(true);
     else { completarPeritoDesdeUsuario(usuarioReg); showWelcomeIfFirstTime(); }
     sincronizarRegistro().then(()=>registrarIngreso()).catch(()=>{});
