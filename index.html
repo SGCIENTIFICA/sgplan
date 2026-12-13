@@ -61,6 +61,10 @@
   .tool-tabs{display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;}
   .tool-tabs button{flex:1 1 auto; min-width:45px; padding:5px 6px; font-size:11px; background:#262b38; color:#cfd8ee; border:1px solid #3a4257;}
   .tool-tabs button.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .tool-tabs button[data-tool="select"]{flex-basis:100%; font-size:12px; font-weight:600;}
+  .tool-tabs button:not([data-tool="select"]){min-width:0; padding:5px 3px;}
+  .lock-chk{display:flex; align-items:center; gap:6px; font-size:10.5px; color:#9aa6c0; margin:-2px 0 8px; cursor:pointer;}
+  .lock-chk input{margin:0;}
   .tool-body{background:#11131a; border:1px solid #262b38; border-radius:3px; padding:8px;}
   .icon-tabs{display:flex; gap:3px; margin-bottom:6px;}
   .icon-tabs button{flex:1; padding:4px 6px; font-size:10.5px; background:#262b38; color:#cfd8ee; border:1px solid #3a4257;}
@@ -279,7 +283,8 @@
     <div class="acc-header" data-toggle><span><span class="step">4</span>Herramientas <span class="acc-arrow">▾</span></span></div>
     <div class="acc-body">
       <div class="tool-tabs" id="toolTabs">
-        <button data-tool="point" class="active" title="Tecla 1">Punto</button>
+        <button data-tool="select" class="active" title="Tecla 0 o Esc">➤ Seleccionar / mover</button>
+        <button data-tool="point" title="Tecla 1">Punto</button>
         <button data-tool="zone" title="Tecla 2">Zona</button>
         <button data-tool="dim" title="Tecla 3">Cota</button>
         <button data-tool="wall" title="Tecla 4">Muro</button>
@@ -287,8 +292,9 @@
         <button data-tool="curve" title="Tecla 6">Curva</button>
         <button data-tool="text" title="Tecla 7">Texto</button>
       </div>
+      <label class="lock-chk" title="Si está marcado, después de dibujar una cota, línea, zona, muro o texto la herramienta sigue activa para hacer otro igual."><input type="checkbox" id="lockTool"> 🔒 Seguir con la misma herramienta al terminar</label>
       <div class="tool-body" id="toolBody"></div>
-      <div class="hint" style="margin-top:6px;">Clic sostenido para mover. Zonas se agarran por el borde. Clic derecho para editar.</div>
+      <div class="hint" style="margin-top:6px;"><b>Esc</b> o tecla <b>0</b>: volver a Seleccionar. Las zonas se agarran por el borde.</div>
       <button type="button" id="btn_tpl_toggle" class="secondary" style="width:100%;margin-top:8px;font-size:11px;padding:6px;">🛣️ Plantillas de escenario ▾</button>
       <div id="tplPanel" style="display:none;margin-top:6px;border-top:1px dashed #3a4257;padding-top:6px;">
         <div class="tpl-grid" id="tplGrid"></div>
@@ -443,7 +449,7 @@
 
 <div id="welcomeBackdrop"></div>
 <div id="welcomeModal">
-  <h2>Bienvenido a SGPlan v2.7</h2>
+  <h2>Bienvenido a SGPlan v2.8</h2>
   <p class="sub2">Generador de Planimetría Pericial · Sgto. Sánchez García</p>
   <p style="margin:0 0 4px;"><b>Cómo hacer un plano en 6 pasos:</b></p>
   <ol>
@@ -476,6 +482,7 @@
   
   <p><b>4. Herramientas de Dibujo:</b> Usá las teclas numéricas de tu teclado para cambiar rápidamente de herramienta:</p>
   <ul style="margin-top:5px; margin-bottom:15px; padding-left:22px; color:#b7bfcc;">
+    <li><b>[0] Seleccionar / mover ➤ (o Esc):</b> la herramienta principal. <b>Clic</b> sobre cualquier objeto lo elige, <b>arrastrar</b> lo mueve, <b>arrastrar en una parte vacía</b> desplaza el plano, <b>doble clic</b> edita y <b>clic derecho</b> abre el menú. Al terminar una cota, línea, zona, muro, curva o texto, el programa vuelve solo a Seleccionar (si querés seguir con la misma herramienta, tildá 🔒 debajo de los botones).</li>
     <li><b>[1] Punto 📍:</b> Para colocar indicios y objetos (autos, impactos, puertas, muebles). El rótulo es opcional: solo aparece si lo escribís. <i>Doble clic para editar; clic derecho para girar, espejar (↔ ↕), agrandar, traer al frente o enviar atrás.</i></li>
     <li><b>Señal de evidencia:</b> en Puntos → Viales. Círculo con el número (C1, D2…) y una línea fina que va hasta la evidencia. Seleccionala y arrastrá el punto azul para estirar la línea.</li>
     <li><b>[2] Zona 🔲:</b> Hacé clic y arrastrá para crear áreas (terrenos, calzadas). <i>Clic derecho para editar o girar; seleccionada, se gira también con el punto azul de arriba.</i></li>
@@ -549,7 +556,7 @@
     lastLabel: '',
     sinEscala:false
   };
-  let activeTool='point';
+  let activeTool='select';
   let currentPointType='generic';
   let currentCircleLetter=false;
   let selectedId=null;
@@ -694,10 +701,11 @@
       const sel=$('p_indicio_code'); if(sel) { INDICIO_CODES.forEach(c=>{ const o=document.createElement('option'); o.value=c.v; o.textContent=c.label; sel.appendChild(o); }); sel.addEventListener('change', ()=>{ if(sel.value) $('p_rotulo').value=sel.value; }); }
       updatePointHint();
       tb.querySelectorAll('[data-itab]').forEach(b=>{ b.addEventListener('click', ()=>{ iconTab=b.dataset.itab; renderToolBody(); }); });
-    } else if(activeTool==='zone'){ tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar el rectángulo.</div>'; }
+    } else if(activeTool==='select'){ tb.innerHTML='<div class="hint"><b>Clic</b> sobre cualquier objeto para elegirlo y <b>arrastrá</b> para moverlo. Arrastrá en una parte vacía para <b>desplazar el plano</b>. <b>Doble clic</b> edita y <b>clic derecho</b> abre el menú (girar, agrandar, borrar…).<br>Para dibujar, elegí una herramienta: al terminar se vuelve sola a Seleccionar.</div>'; }
+    else if(activeTool==='zone'){ tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar el rectángulo.</div>'; }
     else if(activeTool==='dim'){ tb.innerHTML='<label class="chk"><input type="checkbox" id="f_snap_toggle" checked> Ajuste angular</label><label class="chk"><input type="checkbox" id="f_snap_vertices" checked> Imán a vértices y grilla</label><div class="hint">Clic y arrastrá. El valor lo escribís vos.</div>'; }
     else if(activeTool==='wall'){
-      tb.innerHTML='<div class="hint"><b>Por medida:</b> clic donde empieza y escribí el largo en el recuadro (Enter). <b>A mano:</b> clic para cada vértice (Mayúscula = ángulo recto). Doble clic o Esc para terminar. Para mover un muro usá la herramienta Punto o clic derecho.<br>Con un muro seleccionado: Alt + clic agrega un vértice; doble clic sobre un vértice lo borra.</div>'+
+      tb.innerHTML='<div class="hint"><b>Por medida:</b> clic donde empieza y escribí el largo en el recuadro (Enter). <b>A mano:</b> clic para cada vértice (Mayúscula = ángulo recto). Doble clic o Esc para terminar. Para mover un muro usá <b>Seleccionar</b>.<br>Con un muro seleccionado: Alt + clic agrega un vértice; doble clic sobre un vértice lo borra.</div>'+
       '<div class="btnrow" style="margin-top:8px; margin-bottom:8px; flex-direction:column;">'+
         '<button type="button" id="btn_pre_ochava" class="secondary" style="width:100%;font-size:10.5px;padding:6px; background:#2e7d4f; color:#fff; border-color:#1d4a2e;">🪄 Insertar Ochava (45°)</button>'+
         '<button type="button" id="btn_pre_rect" class="secondary" style="width:100%;font-size:10.5px;padding:6px; background:#2563eb; color:#fff; border-color:#1e40af;">🔲 Insertar Muro Rectangular</button>'+
@@ -791,7 +799,18 @@
       }
     }
   }
-  document.querySelectorAll('#toolTabs button').forEach(b=>{ b.addEventListener('click', ()=>{ activeTool=b.dataset.tool; document.querySelectorAll('#toolTabs button').forEach(x=>x.classList.toggle('active',x.dataset.tool===activeTool)); wallTemp=[]; curveTemp=[]; lineStart=null; updateWallPreview(); updateCurvePreview(); updateMeasureUI(); renderToolBody(); }); });
+  function setTool(t){
+    activeTool=t; document.querySelectorAll('#toolTabs button').forEach(x=>x.classList.toggle('active',x.dataset.tool===activeTool));
+    wallTemp=[]; curveTemp=[]; lineStart=null; dragStart=null; baselineTemp=null;
+    ['dragPreview','dimPreviewLine','linePreview','baselineTempMarker','snapIndicator'].forEach(id=>{ const e=$(id); if(e) e.style.display='none'; });
+    updateWallPreview(); updateCurvePreview(); updateMeasureUI(); renderToolBody();
+    svg.style.cursor = t==='select' ? 'default' : 'crosshair';
+  }
+  // Al terminar un dibujo se vuelve solo a Seleccionar (salvo que se haya marcado "Seguir con la misma herramienta")
+  function toolDone(){ if(activeTool!=='select' && activeTool!=='point' && !($('lockTool') && $('lockTool').checked)) setTool('select'); }
+  document.querySelectorAll('#toolTabs button').forEach(b=>{ b.addEventListener('click', ()=>setTool(b.dataset.tool)); });
+  try{ $('lockTool').checked = localStorage.getItem('sgplan:lockTool')==='1'; }catch(e){}
+  $('lockTool').addEventListener('change', e=>{ try{ localStorage.setItem('sgplan:lockTool', e.target.checked?'1':'0'); }catch(_){} });
   document.querySelectorAll('.acc-header').forEach(h=>{ h.addEventListener('click', ()=>{ h.parentElement.classList.toggle('open'); }); });
 
   function svgPoint(evt){ const pt=svg.createSVGPoint(); pt.x=evt.clientX; pt.y=evt.clientY; const ctm=svg.getScreenCTM().inverse(); const p=pt.matrixTransform(ctm); return {x:Math.round(p.x*10)/10, y:Math.round(p.y*10)/10}; }
@@ -881,6 +900,7 @@
   }
   function updateSnapIndicator(t){ const ind=$('snapIndicator'); if(t && t.snapped){ ind.setAttribute('cx',t.x); ind.setAttribute('cy',t.y); ind.style.display='block'; } else { ind.style.display='none'; } }
   function showPopover(x,y,html){
+    dropPendingNew();
     const p=$('floatPopover'); p.innerHTML=html; p.style.display='block';
     let l=x+12, t=y+12; const mL=window.innerWidth-290, mT=window.innerHeight-260;
     if(l>mL) l=Math.max(8,mL); if(t>mT) t=Math.max(8,mT);
@@ -889,7 +909,13 @@
     popoverJustOpened=true;
     setTimeout(()=>{ popoverJustOpened=false; }, 250);
   }
-  function hidePopover(){ $('floatPopover').style.display='none'; $('floatPopover').innerHTML=''; }
+  let popNew=null; // elemento recién creado cuyo cuadro está abierto
+  function dropPendingNew(){
+    const pn=popNew; popNew=null; if(!pn) return;
+    if(pn.kind==='dim'){ const d=state.dims.find(x=>x.id===pn.id); if(d && !d.auto && !(d.label||'').trim()){ state.dims=state.dims.filter(x=>x.id!==pn.id); if(selectedId && selectedId.id===pn.id) selectedId=null; render(); scheduleHistoryPush(); } }
+    if(pn.kind==='text'){ const t=state.texts.find(x=>x.id===pn.id); if(t && !(t.content||'').trim()){ state.texts=state.texts.filter(x=>x.id!==pn.id); if(selectedId && selectedId.id===pn.id) selectedId=null; render(); } }
+  }
+  function hidePopover(){ $('floatPopover').style.display='none'; $('floatPopover').innerHTML=''; dropPendingNew(); }
   function requireDesc(el){ if(!el.value.trim()){ el.style.borderColor='#e05252'; el.focus(); return false; } el.style.borderColor=''; return true; }
 
   function renderBaseline(){
@@ -941,6 +967,7 @@
       }
     }
     wallTemp=[]; updateWallPreview(); updateMeasureUI(); render(); scheduleHistoryPush();
+    if(pts.length>=2) toolDone();
   }
 
   // ---- Dibujar por medida: Muro (varios tramos) y Línea (un tramo) ----
@@ -1011,6 +1038,7 @@
     }
     lenEl.value=''; angEl.value='';
     updateMeasureUI(true);
+    if(ctx.kind==='line') toolDone();
   }
   $('mb_ok').addEventListener('click', applyMeasure);
   $('mb_undo').addEventListener('click', ()=>{ if(wallTemp.length>=2){ wallTemp.pop(); updateWallPreview(); updateMeasureUI(true); } });
@@ -1028,7 +1056,7 @@
     });
     $(id).addEventListener('input', updateMeasurePreview);
   });
-  function finishCurve(){ const pts=dedupePts(curveTemp); if(pts.length>=2){ state.curves.push({id:'cv'+Date.now(), points:pts}); } curveTemp=[]; updateCurvePreview(); render(); scheduleHistoryPush(); }
+  function finishCurve(){ const pts=dedupePts(curveTemp); if(pts.length>=2){ state.curves.push({id:'cv'+Date.now(), points:pts}); } curveTemp=[]; updateCurvePreview(); render(); scheduleHistoryPush(); if(pts.length>=2) toolDone(); }
 
   function openZonePopover(cx,cy,id,isNew){
     const z=state.zones.find(x=>x.id===id); if(!z) return;
@@ -1060,7 +1088,7 @@
       '<label class="chk" style="margin-top:6px;"><input type="checkbox" id="pop_dashed"'+(d.dashed?' checked':'')+'> Línea punteada</label>'+
       '<label class="chk" style="margin-top:6px;"><input type="checkbox" id="pop_hidelabel"'+(d.hideLabel?' checked':'')+'> Ocultar texto (solo línea)</label>'+
       '<div class="btnrow" style="margin-top:6px;"><button id="pop_save">Guardar</button><button id="pop_cancel" class="secondary" type="button">'+(isEdit?'Cerrar':'Cancelar')+'</button>'+(isEdit?'<button id="pop_delete" class="danger" type="button">🗑️</button>':'')+'</div>';
-    showPopover(cx,cy,html);
+    showPopover(cx,cy,html); if(!isEdit) popNew={kind:'dim', id};
     setTimeout(()=>{ const el=$('pop_label'); if(el){el.focus(); el.select();} },10);
         document.querySelectorAll('.sym-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -1073,7 +1101,7 @@
         });
     });
     $('pop_auto').addEventListener('change', e=>{ const el=$('pop_label'); el.disabled=e.target.checked; if(e.target.checked) el.value=segun; });
-    $('pop_save').addEventListener('click', ()=>{ d.auto=$('pop_auto').checked; d.label=d.auto?segun:$('pop_label').value; d.dashed=$('pop_dashed').checked; d.hideLabel=$('pop_hidelabel').checked; hidePopover(); render(); scheduleHistoryPush(); });
+    $('pop_save').addEventListener('click', ()=>{ popNew=null; d.auto=$('pop_auto').checked; d.label=d.auto?segun:$('pop_label').value; d.dashed=$('pop_dashed').checked; d.hideLabel=$('pop_hidelabel').checked; hidePopover(); render(); scheduleHistoryPush(); });
     $('pop_cancel').addEventListener('click', ()=>{ if(!isEdit) state.dims=state.dims.filter(x=>x.id!==id); hidePopover(); render(); scheduleHistoryPush(); });
     if(isEdit) $('pop_delete').addEventListener('click', ()=>{ state.dims=state.dims.filter(x=>x.id!==id); if(selectedId && selectedId.id===id) selectedId=null; hidePopover(); render(); scheduleHistoryPush(); });
   }
@@ -1087,7 +1115,7 @@
         '<button type="button" id="fmt_underline" class="fmt-btn '+(t.underline?'on':'')+'" style="text-decoration:underline;flex:1;">S</button>'+
       '</div>'+
       '<div class="btnrow" style="margin-top:8px;"><button id="pop_save">Guardar</button><button id="pop_cancel" class="secondary" type="button">'+(isNew?'Cancelar':'Cerrar')+'</button>'+(isNew?'':'<button id="pop_delete" class="danger" type="button">🗑️</button>')+'</div>';
-    showPopover(cx,cy,html);
+    showPopover(cx,cy,html); if(isNew) popNew={kind:'text', id};
     setTimeout(()=>{ const el=$('pop_text'); if(el) el.focus(); },10);
     let b=!!t.bold, i=!!t.italic, u=!!t.underline;
     $('fmt_bold').addEventListener('click', ()=>{ b=!b; $('fmt_bold').classList.toggle('on',b); });
@@ -1117,7 +1145,9 @@
     $('pop_delete_p').addEventListener('click', ()=>{ state.points=state.points.filter(x=>x.id!==id); if(selectedId && selectedId.id===id) selectedId=null; hidePopover(); render(); scheduleHistoryPush(); });
   }
 
-  svg.addEventListener('contextmenu', function(evt){ evt.preventDefault(); const hit=pickHit(evt); if(!hit) return; const kind=hit.dataset.kind; if(!kind) return; showContextMenu(evt.clientX, evt.clientY, hit.dataset.id, kind); });
+  svg.addEventListener('contextmenu', function(evt){ evt.preventDefault(); const hit=pickHit(evt); if(!hit) return; let kind=hit.dataset.kind || (selectedId && selectedId.id===hit.dataset.id ? selectedId.kind : null); if(!kind) return; if(kind==='dimlabel') kind='dim';
+    if(lineStart){ lineStart=null; updateMeasureUI(); }
+    selectedId={id:hit.dataset.id, kind}; render(); showContextMenu(evt.clientX, evt.clientY, hit.dataset.id, kind); });
   const ARRAYS={ point:'points', zone:'zones', dim:'dims', wall:'walls', line:'lines', curve:'curves', text:'texts' };
   // Traer al frente / enviar atrás (dentro de su propio tipo de elemento)
   function reorderItem(id, kind, toFront){
@@ -1167,6 +1197,7 @@
     html+=lbl('Girar')+'<div style="display:flex;gap:4px;">'+B('ctx_r_m15','↺ 15°')+B('ctx_r_p15','↻ 15°')+B('ctx_r_m90','↺ 90°')+B('ctx_r_p90','↻ 90°')+'</div>';
     if(canFlip) html+='<div style="display:flex;gap:4px;">'+B('ctx_flipx','↔ Espejar')+B('ctx_flipy','↕ Espejar')+'</div>';
     if(canResize) html+='<div style="display:flex;gap:4px;">'+B('ctx_bigger','🔍 Agrandar')+B('ctx_smaller','🔎 Achicar')+'</div>';
+    else if(kind==='point' && isRealVeh(obj)) html+='<div class="hint" style="margin:0;">A escala real ('+fmtM(obj.realL)+' × '+fmtM(obj.realW)+'): el tamaño se cambia en ✏️ Editar datos.</div>';
     html+='<div style="display:flex;gap:4px;">'+B('ctx_front','⬆ Al frente')+B('ctx_back','⬇ Atrás')+'</div>';
     html+='<button type="button" id="ctx_dup" class="secondary" style="width:100%;text-align:left;">📋 Duplicar</button>'+
       '<button type="button" id="ctx_del" class="danger" style="width:100%;text-align:left;">🗑️ Eliminar</button></div>';
@@ -1308,12 +1339,14 @@
       }
       return;
     }
+    if(activeTool==='select'){ panState={startX:evt.clientX, startY:evt.clientY, viewX:state.view.x, viewY:state.view.y, ctm0:svg.getScreenCTM().inverse(), fromSelect:true, moved:false}; evt.preventDefault(); return; }
     if(activeTool==='zone'){ dragStart=svgPoint(evt); const prev=$('dragPreview'); prev.style.display='block'; prev.setAttribute('x',dragStart.x); prev.setAttribute('y',dragStart.y); prev.setAttribute('width',0); prev.setAttribute('height',0); }
     else if(activeTool==='dim'){ dragStart=svgPoint(evt); const ln=$('dimPreviewLine'); ln.style.display='block'; ln.setAttribute('x1',dragStart.x); ln.setAttribute('y1',dragStart.y); ln.setAttribute('x2',dragStart.x); ln.setAttribute('y2',dragStart.y); }
     else if(activeTool==='line'){ dragStart=svgPoint(evt); const ln=$('linePreview'); ln.style.display='block'; ln.setAttribute('x1',dragStart.x); ln.setAttribute('y1',dragStart.y); ln.setAttribute('x2',dragStart.x); ln.setAttribute('y2',dragStart.y); }
   });
 
   svg.addEventListener('mousemove', function(evt){
+    if(panState && !panState.moved && Math.hypot(evt.clientX-panState.startX, evt.clientY-panState.startY)>3){ panState.moved=true; if(panState.fromSelect) svg.style.cursor='grabbing'; }
     if(panState){ const p0=new DOMPoint(panState.startX, panState.startY).matrixTransform(panState.ctm0); const p1=new DOMPoint(evt.clientX, evt.clientY).matrixTransform(panState.ctm0); state.view.x=panState.viewX-(p1.x-p0.x); state.view.y=panState.viewY-(p1.y-p0.y); applyViewBox(); return; }
     const raw=svgPoint(evt);
     lastMouse=raw; if(measureCtx()) updateMeasurePreview();
@@ -1378,25 +1411,25 @@
   });
 
   svg.addEventListener('mouseup', function(evt){
-    if(panState){ panState=null; return; }
+    if(panState){ if(panState.moved) suppressClickUntil=Date.now()+350; if(panState.fromSelect) svg.style.cursor='default'; panState=null; return; }
     if(dragTarget){ dragTarget=null; suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); return; }
     if(activeTool==='zone' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const r=normRect(start,p);
       $('dragPreview').style.display='none';
-      if(r.w>1 && r.h>1){ const obj={id:'zn'+Date.now(), letra:'', kind:'none', desc:'', x:r.x,y:r.y,w:r.w,h:r.h}; state.zones.push(obj); selectedId=null; suppressClickUntil=Date.now()+350; render(); openZonePopover(evt.clientX, evt.clientY, obj.id, true); }
+      if(r.w>1 && r.h>1){ const obj={id:'zn'+Date.now(), letra:'', kind:'none', desc:'', x:r.x,y:r.y,w:r.w,h:r.h}; state.zones.push(obj); selectedId=null; suppressClickUntil=Date.now()+350; render(); openZonePopover(evt.clientX, evt.clientY, obj.id, true); toolDone(); }
     } else if(activeTool==='dim' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const s1=snapTarget(p, null); const s2=snapAngle(start, s1);
       $('dimPreviewLine').style.display='none';
       const dist=Math.hypot(s2.x-start.x, s2.y-start.y);
-      if(dist>1){ const obj={id:'dim'+Date.now(), x1:start.x,y1:start.y,x2:s2.x,y2:s2.y, label:'', dashed:false, hideLabel:false}; state.dims.push(obj); selectedId=null; suppressClickUntil=Date.now()+350; render(); openDimPopover(evt.clientX, evt.clientY, obj.id); }
+      if(dist>1){ const obj={id:'dim'+Date.now(), x1:start.x,y1:start.y,x2:s2.x,y2:s2.y, label:'', dashed:false, hideLabel:false}; state.dims.push(obj); selectedId=null; suppressClickUntil=Date.now()+350; render(); openDimPopover(evt.clientX, evt.clientY, obj.id); toolDone(); }
     } else if(activeTool==='line' && dragStart){
       const start=dragStart; dragStart=null;
       const p=svgPoint(evt); const s1=snapTarget(p, null); const s2=snapAngle(start, s1);
       $('linePreview').style.display='none';
       const dist=Math.hypot(s2.x-start.x, s2.y-start.y);
-      if(dist>1){ const obj={id:uid('ln'), x1:start.x, y1:start.y, x2:s2.x, y2:s2.y}; if(lineWhiteMode) obj.color='white'; state.lines.push(obj); selectedId=null; lineStart=null; updateMeasureUI(); suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); }
+      if(dist>1){ const obj={id:uid('ln'), x1:start.x, y1:start.y, x2:s2.x, y2:s2.y}; if(lineWhiteMode) obj.color='white'; state.lines.push(obj); selectedId=null; lineStart=null; updateMeasureUI(); suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); toolDone(); }
     }
   });
 
@@ -1435,13 +1468,13 @@
     else if(activeTool==='line'){
       const s=snapTarget(p, null);
       if(!lineStart){ lineStart={x:s.x, y:s.y}; updateMeasureUI(true); }
-      else { const q=snapAngle(lineStart, s); if(Math.hypot(q.x-lineStart.x,q.y-lineStart.y)>1){ const o={id:uid('ln'), x1:lineStart.x, y1:lineStart.y, x2:q.x, y2:q.y}; if(lineWhiteMode) o.color='white'; state.lines.push(o); scheduleHistoryPush(); } lineStart=null; render(); updateMeasureUI(); }
+      else { const q=snapAngle(lineStart, s); if(Math.hypot(q.x-lineStart.x,q.y-lineStart.y)>1){ const o={id:uid('ln'), x1:lineStart.x, y1:lineStart.y, x2:q.x, y2:q.y}; if(lineWhiteMode) o.color='white'; state.lines.push(o); scheduleHistoryPush(); } lineStart=null; render(); updateMeasureUI(); toolDone(); }
     }
     else if(activeTool==='curve'){ const s=snapTarget(p, null); curveTemp.push({x:s.x, y:s.y}); updateCurvePreview(); }
     else if(activeTool==='text'){
       const s=snapTarget(p, null);
       const obj={id:'tx'+Date.now()+Math.random().toString(16).slice(2), x:s.x, y:s.y, rot:0, fontSize:4, content:'', bold:false, italic:false, underline:false};
-      state.texts.push(obj); render(); openTextPopover(evt.clientX, evt.clientY, obj.id, true);
+      state.texts.push(obj); render(); openTextPopover(evt.clientX, evt.clientY, obj.id, true); toolDone();
     } else if(activeTool==='baseline'){
       if(!baselineTemp){ baselineTemp=p; $('baselineTempMarker').setAttribute('cx',p.x); $('baselineTempMarker').setAttribute('cy',p.y); $('baselineTempMarker').style.display='block'; }
       else {
@@ -1449,9 +1482,7 @@
         const angleRad=Math.atan2(snapped.y-baselineTemp.y, snapped.x-baselineTemp.x);
         state.baseline={x0:baselineTemp.x, y0:baselineTemp.y, angleDeg:angleRad*180/Math.PI};
         baselineTemp=null; $('baselineTempMarker').style.display='none';
-        activeTool='point';
-        document.querySelectorAll('#toolTabs button').forEach(x=>x.classList.toggle('active', x.dataset.tool==='point'));
-        renderToolBody(); render(); scheduleHistoryPush();
+        setTool('select'); render(); scheduleHistoryPush();
       }
     } else { selectedId=null; render(); }
   });
@@ -1839,7 +1870,7 @@
         const leader = labelMoved ? '<line x1="'+mx+'" y1="'+my+'" x2="'+lx+'" y2="'+ly+'" stroke="#bbb" stroke-width="0.15" stroke-dasharray="0.5 0.8" style="pointer-events:none;"/>' : '';
         const dimTxt = d.auto ? fmtM(Math.hypot(ddx,ddy)/mmPerM()) : (d.label||'');
         const lw = Math.max(14, dimTxt.length*1.7+3);
-        const textHtml = d.hideLabel ? '' : '<rect data-id="'+d.id+'" data-kind="dimlabel" x="'+(lx-lw/2)+'" y="'+(ly-4)+'" width="'+lw+'" height="4" fill="#fff" stroke="#ccd" stroke-width="0.15" opacity="0.9" style="cursor:move;pointer-events:all;"/><text x="'+lx+'" y="'+(ly-0.8)+'" font-size="2.8" text-anchor="middle" style="pointer-events:none;">'+esc(dimTxt)+'</text>';
+        const textHtml = (d.hideLabel || !dimTxt.trim()) ? '' : '<rect data-id="'+d.id+'" data-kind="dimlabel" x="'+(lx-lw/2)+'" y="'+(ly-4)+'" width="'+lw+'" height="4" fill="#fff" stroke="#ccd" stroke-width="0.15" opacity="0.9" style="cursor:move;pointer-events:all;"/><text x="'+lx+'" y="'+(ly-0.8)+'" font-size="2.8" text-anchor="middle" style="pointer-events:none;">'+esc(dimTxt)+'</text>';
         
         g.innerHTML =
           '<line x1="'+d.x1+'" y1="'+d.y1+'" x2="'+d.x2+'" y2="'+d.y2+'" stroke="rgba(0,0,0,0.001)" stroke-width="4" style="cursor:move;pointer-events:stroke;"/>'+
@@ -2147,7 +2178,7 @@
     const tag=(document.activeElement && document.activeElement.tagName) || '';
     const inField=(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT');
     if(evt.code==='Space' && !inField){ spaceDown=true; svg.style.cursor=state.calcoMoveMode?'move':'grab'; evt.preventDefault(); return; }
-    if(evt.key==='Escape'){ hidePopover(); if(activeTool==='wall'){ if(wallTemp.length>=2) finishWall(); else { wallTemp=[]; updateWallPreview(); } } lineStart=null; updateMeasureUI(); if(document.activeElement && document.activeElement.closest && document.activeElement.closest('#measureBox')) document.activeElement.blur(); if(activeTool==='curve'){ curveTemp=[]; updateCurvePreview(); } if(activeTool==='baseline'){ baselineTemp=null; $('baselineTempMarker').style.display='none'; activeTool='point'; document.querySelectorAll('#toolTabs button').forEach(x=>x.classList.toggle('active', x.dataset.tool==='point')); renderToolBody(); } selectedId=null; render(); return; }
+    if(evt.key==='Escape'){ const busy = $('floatPopover').style.display==='block' || wallTemp.length>0 || curveTemp.length>0 || !!lineStart || !!baselineTemp || !!dragStart || !!selectedId; hidePopover(); if(activeTool==='wall'){ if(wallTemp.length>=2) finishWall(); else { wallTemp=[]; updateWallPreview(); } } lineStart=null; updateMeasureUI(); if(document.activeElement && document.activeElement.closest && document.activeElement.closest('#measureBox')) document.activeElement.blur(); if(activeTool==='curve'){ curveTemp=[]; updateCurvePreview(); } if(activeTool==='baseline'){ baselineTemp=null; $('baselineTempMarker').style.display='none'; setTool('select'); } if(!busy && activeTool!=='select') setTool('select'); selectedId=null; render(); return; }
     if(inField) return;
     // con el recuadro de medidas abierto, los números van al recuadro (no cambian de herramienta)
     if(measureCtx() && !evt.ctrlKey && !evt.metaKey && !evt.altKey){
@@ -2160,7 +2191,8 @@
     
     // Atajos numéricos
     if(!inField){
-      if(evt.key === '1'){ document.querySelector('[data-tool="point"]').click(); }
+      if(evt.key === '0'){ setTool('select'); }
+      else if(evt.key === '1'){ document.querySelector('[data-tool="point"]').click(); }
       else if(evt.key === '2'){ document.querySelector('[data-tool="zone"]').click(); }
       else if(evt.key === '3'){ document.querySelector('[data-tool="dim"]').click(); }
       else if(evt.key === '4'){ document.querySelector('[data-tool="wall"]').click(); }
@@ -2348,7 +2380,7 @@
 
   // ---- Registro de usuarios (misma planilla que SGVial, columna "Aplicación" = SGPlan) ----
   // Solo se envían los datos del perito, nunca datos de los hechos. Sin conexión queda pendiente y se reenvía solo.
-  const VERSION_APP='2.7';
+  const VERSION_APP='2.8';
   const URL_REGISTRO='https://script.google.com/macros/s/AKfycby8oxzNK3RZpBN1eZ6YP3r6RAO4GPFKmIM_7XyMU0EFtqZLBFd_y0AAJxRw_UyjUrjn/exec';
   const CLAVE_USUARIO=SP+'usuario', CLAVE_INGRESO=SP+'ultimoIngreso';
   const CAMPOS_REGISTRO={ jerarquia:'regJerarquia', nombre:'regNombre', legajo:'regLegajo', dependencia:'regDependencia', contacto:'regContacto' };
