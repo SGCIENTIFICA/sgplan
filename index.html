@@ -482,7 +482,7 @@
   
   <p><b>4. Herramientas de Dibujo:</b> Usá las teclas numéricas de tu teclado para cambiar rápidamente de herramienta:</p>
   <ul style="margin-top:5px; margin-bottom:15px; padding-left:22px; color:#b7bfcc;">
-    <li><b>[0] Seleccionar / mover ➤ (o Esc):</b> la herramienta principal. <b>Clic</b> sobre cualquier objeto lo elige, <b>arrastrar</b> lo mueve, <b>arrastrar en una parte vacía</b> desplaza el plano, <b>doble clic</b> edita y <b>clic derecho</b> abre el menú. Al terminar una cota, línea, zona, muro, curva o texto, el programa vuelve solo a Seleccionar (si querés seguir con la misma herramienta, tildá 🔒 debajo de los botones).</li>
+    <li><b>[0] Seleccionar / mover ➤ (o Esc):</b> la herramienta principal. <b>Clic</b> sobre cualquier objeto lo elige, <b>arrastrar</b> lo mueve, <b>doble clic</b> edita y <b>clic derecho</b> abre el menú. Al terminar una cota, línea, zona, muro, curva o texto, el programa vuelve solo a Seleccionar (si querés seguir con la misma herramienta, tildá 🔒 debajo de los botones).</li>
     <li><b>[1] Punto 📍:</b> Para colocar indicios y objetos (autos, impactos, puertas, muebles). El rótulo es opcional: solo aparece si lo escribís. <i>Doble clic para editar; clic derecho para girar, espejar (↔ ↕), agrandar, traer al frente o enviar atrás.</i></li>
     <li><b>Señal de evidencia:</b> en Puntos → Viales. Círculo con el número (C1, D2…) y una línea fina que va hasta la evidencia. Seleccionala y arrastrá el punto azul para estirar la línea.</li>
     <li><b>[2] Zona 🔲:</b> Hacé clic y arrastrá para crear áreas (terrenos, calzadas). <i>Clic derecho para editar o girar; seleccionada, se gira también con el punto azul de arriba.</i></li>
@@ -701,7 +701,7 @@
       const sel=$('p_indicio_code'); if(sel) { INDICIO_CODES.forEach(c=>{ const o=document.createElement('option'); o.value=c.v; o.textContent=c.label; sel.appendChild(o); }); sel.addEventListener('change', ()=>{ if(sel.value) $('p_rotulo').value=sel.value; }); }
       updatePointHint();
       tb.querySelectorAll('[data-itab]').forEach(b=>{ b.addEventListener('click', ()=>{ iconTab=b.dataset.itab; renderToolBody(); }); });
-    } else if(activeTool==='select'){ tb.innerHTML='<div class="hint"><b>Clic</b> sobre cualquier objeto para elegirlo y <b>arrastrá</b> para moverlo. Arrastrá en una parte vacía para <b>desplazar el plano</b>. <b>Doble clic</b> edita y <b>clic derecho</b> abre el menú (girar, agrandar, borrar…).<br>Para dibujar, elegí una herramienta: al terminar se vuelve sola a Seleccionar.</div>'; }
+    } else if(activeTool==='select'){ tb.innerHTML='<div class="hint"><b>Clic</b> sobre cualquier objeto para elegirlo y <b>arrastrá</b> para moverlo. <b>Doble clic</b> edita y <b>clic derecho</b> abre el menú (girar, agrandar, borrar…).<br>Para dibujar, elegí una herramienta: al terminar se vuelve sola a Seleccionar.</div>'; }
     else if(activeTool==='zone'){ tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar el rectángulo.</div>'; }
     else if(activeTool==='dim'){ tb.innerHTML='<label class="chk"><input type="checkbox" id="f_snap_toggle" checked> Ajuste angular</label><label class="chk"><input type="checkbox" id="f_snap_vertices" checked> Imán a vértices y grilla</label><div class="hint">Clic y arrastrá. El valor lo escribís vos.</div>'; }
     else if(activeTool==='wall'){
@@ -1339,14 +1339,13 @@
       }
       return;
     }
-    if(activeTool==='select'){ panState={startX:evt.clientX, startY:evt.clientY, viewX:state.view.x, viewY:state.view.y, ctm0:svg.getScreenCTM().inverse(), fromSelect:true, moved:false}; evt.preventDefault(); return; }
     if(activeTool==='zone'){ dragStart=svgPoint(evt); const prev=$('dragPreview'); prev.style.display='block'; prev.setAttribute('x',dragStart.x); prev.setAttribute('y',dragStart.y); prev.setAttribute('width',0); prev.setAttribute('height',0); }
     else if(activeTool==='dim'){ dragStart=svgPoint(evt); const ln=$('dimPreviewLine'); ln.style.display='block'; ln.setAttribute('x1',dragStart.x); ln.setAttribute('y1',dragStart.y); ln.setAttribute('x2',dragStart.x); ln.setAttribute('y2',dragStart.y); }
     else if(activeTool==='line'){ dragStart=svgPoint(evt); const ln=$('linePreview'); ln.style.display='block'; ln.setAttribute('x1',dragStart.x); ln.setAttribute('y1',dragStart.y); ln.setAttribute('x2',dragStart.x); ln.setAttribute('y2',dragStart.y); }
   });
 
   svg.addEventListener('mousemove', function(evt){
-    if(panState && !panState.moved && Math.hypot(evt.clientX-panState.startX, evt.clientY-panState.startY)>3){ panState.moved=true; if(panState.fromSelect) svg.style.cursor='grabbing'; }
+    if(panState && !panState.moved && Math.hypot(evt.clientX-panState.startX, evt.clientY-panState.startY)>3) panState.moved=true;
     if(panState){ const p0=new DOMPoint(panState.startX, panState.startY).matrixTransform(panState.ctm0); const p1=new DOMPoint(evt.clientX, evt.clientY).matrixTransform(panState.ctm0); state.view.x=panState.viewX-(p1.x-p0.x); state.view.y=panState.viewY-(p1.y-p0.y); applyViewBox(); return; }
     const raw=svgPoint(evt);
     lastMouse=raw; if(measureCtx()) updateMeasurePreview();
@@ -1411,7 +1410,7 @@
   });
 
   svg.addEventListener('mouseup', function(evt){
-    if(panState){ if(panState.moved) suppressClickUntil=Date.now()+350; if(panState.fromSelect) svg.style.cursor='default'; panState=null; return; }
+    if(panState){ if(panState.moved) suppressClickUntil=Date.now()+350; panState=null; return; }
     if(dragTarget){ dragTarget=null; suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); return; }
     if(activeTool==='zone' && dragStart){
       const start=dragStart; dragStart=null;
@@ -1791,12 +1790,11 @@
     if (state.sinEscala) {
         $('out_escalatxt').textContent = 'SIN ESCALA';
         $('scalebar').style.display = 'none'; 
-        $('gridRect').style.display = 'none'; 
     } else {
         $('out_escalatxt').textContent = 'ESCALA 1:' + (s==='custom'?'?':s);
         $('scalebar').style.display = 'flex'; 
-        $('gridRect').style.display = state.visibility.grid ? '' : 'none'; 
     }
+    $('gridRect').style.display = state.visibility.grid ? '' : 'none';
     $('out_northval').textContent=state.north;
     $('northArrow').setAttribute('transform','rotate('+state.north+')');
 
