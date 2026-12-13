@@ -104,7 +104,13 @@
   .sheet.vertical .ubic-col{width:100%; flex:0 0 auto; display:flex; flex-direction:row; gap:14px; border-right:none; border-bottom:1px solid #000; padding:8px;}
   .sheet.vertical .ubic-visual{flex:0 0 44%; display:flex; flex-direction:column;}
   .sheet.vertical .ubic-box{flex:0 0 120px; min-height:120px;}
-  .sheet.vertical .refs-box{flex:1; margin-top:0;}
+  /* alto fijo del bloque ubicación/referencias: el plano queda siempre en el mismo lugar de la hoja y nunca pasa a una 2.ª página */
+  .sheet.vertical .ubic-col{height:170px; box-sizing:border-box; overflow:hidden;}
+  .sheet.vertical .ubic-visual{min-height:0;}
+  .sheet.vertical .ubic-box{flex:1 1 auto; min-height:0;}
+  .sheet.vertical .refs-box{flex:1; margin-top:0; min-width:0; overflow:hidden;}
+  #refsList{column-gap:14px;}
+  #refsList .refline{break-inside:avoid;}
   .sheet.vertical .canvas-col{width:100%; position:relative; flex:1; display:flex; padding: 0;}
   .sheet.vertical .svg-wrap{flex:1; position:relative;}
   .headerblock{display:flex; border-bottom:2px solid #000;}
@@ -137,9 +143,9 @@
   .svg-wrap{position:relative; width:100%; height:100%; display:flex; justify-content:center; align-items:center;}
   svg.plan{width:100%; height:100%; max-height: 180mm; display:block; background:#fff; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; border: 1px solid #000;}
   .foot-row{display:flex; border-top:2px solid #000; margin-top:auto;}
-  .grafismo-col{flex:0 0 320px; border-right:1px solid #000; padding:6px 6px;}
+  .grafismo-col{flex:0 0 320px; border-right:1px solid #000; padding:6px 6px; max-height:100px; box-sizing:border-box; overflow:hidden;} /* tope: el pie nunca empuja la hoja a una 2.ª página */
   .grafismo-col h3{font-size:10px; text-decoration:underline; margin:0 0 4px;}
-  .graf-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px 4px; align-items:center; font-size:7px; max-height:150px; overflow-y:auto;}
+  .graf-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px 4px; align-items:center; font-size:7px;}
   .graf-item{display:flex; align-items:center; gap:4px;}
   .escala-col{flex:0 0 180px; border-right:1px solid #000; padding:6px 4px; text-align:center;}
   .escala-col .etxt{font-weight:bold; font-size:11.5px; margin-bottom:2px;}
@@ -179,7 +185,7 @@
     .ubic-box.paste-hover{outline:none; background:transparent;}
     /* ESCALA REAL: exactamente 190 x 180 mm, sin borde CSS (el marco lo dibuja el propio lienzo) para que 1 unidad = 1 mm */
     svg.plan{ max-height: 180mm !important; height: 180mm !important; width: 190mm !important; max-width: none !important; box-sizing: content-box !important; border: none !important; }
-    .graf-grid { max-height: none !important; overflow: visible !important; grid-template-columns:1fr 1fr 1fr !important; }
+    .graf-grid { max-height: none !important; overflow: visible !important; }
   }
   /* Hoja A4 vertical sin márgenes: imprescindible para que el plano salga a tamaño real */
   @page { size: A4 portrait; margin: 0; }
@@ -1785,6 +1791,27 @@
     $('scalebar').innerHTML = svgHTML;
   }
 
+  // Si hay muchas referencias, se reparten en columnas y se achica la letra hasta que entren en su recuadro
+  // (lo mismo para la lista de GRAFISMO del pie, con más columnas)
+  function fitList(list, avail, setCols, colsSeq, f0, fMin){
+    list.style.fontSize=''; setCols(null);
+    if(avail<=0 || list.offsetHeight<=avail) return;
+    for(const cols of colsSeq){ setCols(cols); let f=f0;
+      while(list.offsetHeight>avail && f>fMin){ f-=0.5; list.style.fontSize=f+'px'; }
+      if(list.offsetHeight<=avail) return; list.style.fontSize=''; }
+    list.style.fontSize=fMin+'px';
+  }
+  function fitRefs(){
+    const box=document.querySelector('.refs-box'), list=$('refsList'); if(!box||!list) return;
+    const avail=box.clientHeight-(box.querySelector('h3')?box.querySelector('h3').offsetHeight+3:0)-4;
+    fitList(list, avail, c=>{ list.style.columnCount=c||''; }, [2,3], 9, 6);
+  }
+  function fitGraf(){
+    const col=document.querySelector('.grafismo-col'), list=$('grafismoList'); if(!col||!list) return;
+    const cs=getComputedStyle(col), h3=col.querySelector('h3');
+    const avail=parseFloat(cs.maxHeight)-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(h3?h3.offsetHeight+4:0)-2;
+    fitList(list, avail, c=>{ list.style.gridTemplateColumns=c?'repeat('+c+',1fr)':''; }, [4,5], 7, 5);
+  }
   function render(){
     const s=$('f_escala').value;
     if (state.sinEscala) {
@@ -1939,9 +1966,12 @@
     renderHandles();
 
     const refs=[];
-    state.points.forEach(p=>{ if(p.desc) refs.push(esc(p.rotulo)+': '+esc(p.desc)); });
-    state.zones.forEach(z=>{ if(z.desc) refs.push('Área '+esc(z.letra)+': '+esc(z.desc)); });
+    // sin rótulo, la referencia lleva el símbolo dibujado (sirve también como leyenda de grafismos)
+    const refIcon=p=>'<svg viewBox="-7 -7 14 14" style="width:12px;height:12px;vertical-align:-3px;margin-right:3px;">'+iconSvg(p.type)+'</svg>';
+    state.points.forEach(p=>{ if(p.desc) refs.push((p.rotulo ? esc(p.rotulo)+': ' : refIcon(p))+esc(p.desc)); });
+    state.zones.forEach(z=>{ if(z.desc) refs.push((z.letra ? 'Área '+esc(z.letra)+': ' : '<span style="display:inline-block;width:11px;height:8px;margin-right:4px;vertical-align:-1px;border:0.5px solid #333;background:'+(ZONE_FILLS[z.kind]||'transparent')+';"></span>')+esc(z.desc)); });
     $('refsList').innerHTML = refs.length ? refs.map(r=>'<div class="refline">'+r+'</div>').join('') : '<div class="refline" style="color:#999;">— sin referencias —</div>';
+    fitRefs();
 
     const usedTypes=new Set(state.points.map(p=>p.type));
     state.zones.forEach(z=>{ if(z.kind!=='none') usedTypes.add(z.kind); });
@@ -1954,6 +1984,7 @@
       const svgIcon = ZONE_FILLS[t] ? '<rect x="1" y="1" width="16" height="16" fill="'+ZONE_FILLS[t]+'" stroke="#333"/>' : (t==='wall'||t==='curve'||t==='line') ? '<line x1="1" y1="9" x2="17" y2="9" stroke="#111" stroke-width="3"/>' : '<g transform="translate(9,9)">'+iconSvg(t)+'</g>';
       gl.innerHTML+='<div class="graf-item"><svg viewBox="0 0 18 18" style="width:16px;height:16px;flex-shrink:0;">'+svgIcon+'</svg><div>'+esc(GRAF_LABELS[t]||t)+'</div></div>';
     });
+    fitGraf();
   }
 
   // Señal de evidencia: círculo con el número (siempre derecho) y flecha que apunta a la evidencia
