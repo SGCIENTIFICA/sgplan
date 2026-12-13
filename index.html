@@ -71,6 +71,22 @@
   .qpbtn svg *{stroke:#e7e9ee !important;} .qpbtn svg circle[fill="#dbe9d8"]{fill:#3a5a42 !important;} .qpbtn svg [fill="#8a1f1f"]{fill:#c05252 !important;} .qpbtn svg [fill="#111"]{fill:#e7e9ee !important;}
   .qpbtn svg .mask{display:none;}
   .qpbtn.active{border-color:var(--warn); border-width:2px; background:#2a2410;}
+  .measure-box{position:fixed; z-index:950; background:#171920; color:#e7e9ee; border:2px solid #2563eb; border-radius:8px; padding:9px 11px; width:232px; font-size:12px; box-shadow:0 6px 18px rgba(0,0,0,.45);}
+  .measure-box .mb-title{font-weight:bold; color:#9fc0ff; margin-bottom:6px; font-size:12px;}
+  .measure-box .mb-row{display:flex; align-items:center; gap:6px; margin:4px 0;}
+  .measure-box .mb-row label{width:64px; margin:0; font-size:11.5px; color:#cfd6e4;}
+  .measure-box .mb-row input{width:84px; padding:4px 6px; font-size:13px; font-weight:bold;}
+  .measure-box .mb-help{font-size:10px; color:#8a93a6; line-height:1.35; margin:4px 0 2px;}
+  .measure-box .mb-btns{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;}
+  .measure-box .mb-btns button{flex:1 1 auto; padding:5px 6px; font-size:11px;}
+  .measure-box input.bad{border-color:#e05252 !important;}
+  .tpl-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin:6px 0;}
+  .tplbtn{display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 2px; background:#11131a; color:#b7bfcc; border:1px solid #3a4257; font-size:9px; border-radius:3px; cursor:pointer;}
+  .tplbtn svg{width:100%; height:30px; background:#fff; border-radius:2px;}
+  .tplbtn.active{border-color:#2563eb; background:#1e2a44; color:#fff;}
+  .tpl-param{display:flex; align-items:center; justify-content:space-between; gap:6px; margin:4px 0; font-size:10.5px; color:#b7bfcc;}
+  .tpl-param input{width:70px; padding:3px 5px;} .tpl-param select{width:150px; padding:3px 5px;}
+  .veh-dims{display:flex; gap:6px;} .veh-dims input{width:50%;}
   .popover{max-height:calc(100vh - 16px); overflow-y:auto; position:fixed; z-index:1000; background:#1c2030; border:1px solid #3a4257; border-radius:5px; box-shadow:0 6px 20px rgba(0,0,0,.5); padding:10px; width:270px; font-size:12px; color:var(--ink);}
   .popover label{font-size:10px; margin:4px 0 2px; color:#b7bfcc;}
   .popover input, .popover select, .popover textarea{font-size:11px; padding:4px;}
@@ -152,6 +168,8 @@
     .main{padding:0; overflow:visible; display:block; width:210mm; height:297mm;}
     .sheet, .sheet.vertical{width:210mm !important; min-height:297mm !important; border:none !important; margin:0 auto; padding: 4mm !important; box-sizing: border-box !important;}
     .canvas-toolbar, .snap-indicator, #handlesLayer, .screen-only{display:none !important;}
+    /* ayudas de dibujo: nunca salen en el papel */
+    #snapIndicator, #measurePreview, #measureLabel, #measureStart, #measureBox, #wallPreview, #linePreview, #curvePreview, #baselineTempMarker, #dragPreview, #dimPreviewLine{display:none !important;}
     .searchlist, .popover, #helpBackdrop, #helpModal, #welcomeBackdrop, #welcomeModal, #regBackdrop, #regModal, #toast{display:none !important;}
     #refImageEl{display:none !important;}
     .ubic-box.paste-hover{outline:none; background:transparent;}
@@ -271,6 +289,13 @@
       </div>
       <div class="tool-body" id="toolBody"></div>
       <div class="hint" style="margin-top:6px;">Clic sostenido para mover. Zonas se agarran por el borde. Clic derecho para editar.</div>
+      <button type="button" id="btn_tpl_toggle" class="secondary" style="width:100%;margin-top:8px;font-size:11px;padding:6px;">🛣️ Plantillas de escenario ▾</button>
+      <div id="tplPanel" style="display:none;margin-top:6px;border-top:1px dashed #3a4257;padding-top:6px;">
+        <div class="tpl-grid" id="tplGrid"></div>
+        <div id="tplParams"></div>
+        <button type="button" id="btn_tpl_insert" style="width:100%;margin-top:6px;font-size:11.5px;padding:7px;">Insertar plantilla</button>
+        <div class="hint" id="tplHint"></div>
+      </div>
     </div>
   </div>
 
@@ -381,6 +406,9 @@
             <circle id="baselineTempMarker" cx="0" cy="0" r="1" fill="#b5391a" style="display:none;"/>
             <rect id="dragPreview" x="0" y="0" width="0" height="0" fill="rgba(28,61,90,0.15)" stroke="#1c3d5a" stroke-width="0.3" stroke-dasharray="1 1" style="display:none;"/>
             <line id="dimPreviewLine" x1="0" y1="0" x2="0" y2="0" stroke="#1c3d5a" stroke-width="0.3" stroke-dasharray="1 1" style="display:none;"/>
+            <line id="measurePreview" x1="0" y1="0" x2="0" y2="0" stroke="#2563eb" stroke-width="0.5" stroke-dasharray="1.2 0.8" style="display:none;pointer-events:none;"/>
+            <circle id="measureStart" cx="0" cy="0" r="1.1" fill="#2563eb" style="display:none;pointer-events:none;"/>
+            <g id="measureLabel" style="display:none;pointer-events:none;"><rect x="0" y="0" width="0" height="4.2" rx="0.8" fill="#fff" stroke="#2563eb" stroke-width="0.2"/><text x="0" y="0" font-size="3" font-family="Arial" font-weight="bold" fill="#1e40af" text-anchor="middle">0</text></g>
             <circle id="snapIndicator" cx="0" cy="0" r="1.5" fill="none" stroke="#f2b134" stroke-width="0.6" style="display:none;pointer-events:none;"/>
           </svg>
         </div>
@@ -404,10 +432,18 @@
 </div>
 
 <div class="popover" id="floatPopover" style="display:none;"></div>
+<div class="measure-box" id="measureBox" style="display:none;" aria-label="Dibujar por medida">
+  <div class="mb-title" id="mbTitle">Próximo tramo por medida</div>
+  <div class="mb-row"><label for="mb_len">Largo</label><input id="mb_len" type="text" inputmode="decimal" autocomplete="off" placeholder="ej. 12,40"><span>m</span></div>
+  <div class="mb-row"><label for="mb_ang" id="mbAngLbl">Dirección</label><input id="mb_ang" type="text" inputmode="decimal" autocomplete="off" placeholder="(mouse)"><span>°</span></div>
+  <div class="mb-help" id="mbHelp"></div>
+  <label class="chk"><input type="checkbox" id="mb_cotas" checked> Poner cota con cada medida</label>
+  <div class="mb-btns"><button type="button" id="mb_ok">Dibujar (Enter)</button><button type="button" id="mb_undo" class="secondary">↶ Tramo</button><button type="button" id="mb_close" class="secondary">Cerrar figura</button><button type="button" id="mb_end" class="secondary">Terminar</button></div>
+</div>
 
 <div id="welcomeBackdrop"></div>
 <div id="welcomeModal">
-  <h2>Bienvenido a SGPlan v2.6</h2>
+  <h2>Bienvenido a SGPlan v2.7</h2>
   <p class="sub2">Generador de Planimetría Pericial · Sgto. Sánchez García</p>
   <p style="margin:0 0 4px;"><b>Cómo hacer un plano en 6 pasos:</b></p>
   <ol>
@@ -443,9 +479,12 @@
     <li><b>[1] Punto 📍:</b> Para colocar indicios y objetos (autos, impactos, puertas, muebles). El rótulo es opcional: solo aparece si lo escribís. <i>Doble clic para editar; clic derecho para girar, espejar (↔ ↕), agrandar, traer al frente o enviar atrás.</i></li>
     <li><b>Señal de evidencia:</b> en Puntos → Viales. Círculo con el número (C1, D2…) y una línea fina que va hasta la evidencia. Seleccionala y arrastrá el punto azul para estirar la línea.</li>
     <li><b>[2] Zona 🔲:</b> Hacé clic y arrastrá para crear áreas (terrenos, calzadas). <i>Clic derecho para editar o girar; seleccionada, se gira también con el punto azul de arriba.</i></li>
-    <li><b>[3] Cota 📏:</b> Hacé clic y arrastrá para medir. <i>Escribí el valor a mano. Doble clic para ocultar el texto si solo querés la línea.</i></li>
-    <li><b>[4] Muro 🧱:</b> Hacé clic para ir marcando los vértices de las paredes. <i>Doble clic para terminar el muro. Con el muro seleccionado: Alt + clic agrega un vértice y doble clic sobre un vértice lo borra.</i></li>
-    <li><b>[5] Línea 📏:</b> Igual que el muro pero para límites simples (no pide medidas). Con <i>Línea blanca</i> podés tapar un tramo de una línea o muro negro (por ejemplo, para abrir un vano).</li>
+    <li><b>[3] Cota 📏:</b> Hacé clic y arrastrá para medir. <i>Escribí el valor medido, o tildá "Medida automática" para que la calcule según el dibujo y la escala. Doble clic para editarla.</i></li>
+    <li><b>[4] Muro 🧱:</b> Hacé clic para ir marcando los vértices. <b>Por medida:</b> después del primer clic aparece un recuadro: escribí el largo en metros (ej. 12,40) y Enter, y el tramo se dibuja exacto a escala, hacia donde apunta el mouse o con el ángulo que escribas (el primer tramo pide dirección; los siguientes, el giro: 90 = a la derecha en escuadra). "Cerrar figura" une con el inicio; Esc o doble clic terminan. Los tramos medidos llevan su cota automática. <i>Con el muro seleccionado: Alt + clic agrega un vértice y doble clic sobre un vértice lo borra.</i></li>
+    <li><b>[5] Línea 📏:</b> Arrastrá para una línea libre, o hacé un clic y escribí la medida en el recuadro (igual que el muro). Con <i>Línea blanca</i> podés tapar un tramo de una línea o muro negro (por ejemplo, para abrir un vano).</li>
+    <li><b>Plantillas 🛣️:</b> En Herramientas → "Plantillas de escenario": calle, cruce, cruce en T, ruta con banquinas y rotonda, dibujadas a escala con los anchos que indiques. Quedan como muros y líneas comunes, editables.</li>
+    <li><b>Vehículos a escala:</b> al elegir auto, camioneta, moto, camión, colectivo o bici podés escribir el largo y ancho reales (opcional). Con medidas se dibuja a escala; sin medidas es un símbolo.</li>
+    <li><b>Cambio de escala:</b> si cambiás la escala con el dibujo hecho, el programa pregunta si querés conservar las medidas reales y reacomoda todo.</li>
     <li><b>[6] Curva 〰️:</b> Clic para agregar puntos. El sistema suaviza la curva sola. <i>Doble clic para terminar.</i></li>
     <li><b>[7] Texto 🔤:</b> Hacé clic donde quieras escribir. <i>Doble clic para cambiar a negrita, cursiva o subrayado.</i></li>
   </ul>
@@ -592,6 +631,26 @@
   const ZONE_FILLS={ none:'transparent', edificado:'rgba(0,0,0,0.08)', terreno:'rgba(90,140,90,0.14)', vereda:'rgba(150,140,120,0.22)', calzada:'rgba(50,50,55,0.30)', banquina:'rgba(196,168,104,0.28)', prestamo:'rgba(110,170,90,0.30)', destacado:'rgba(224,82,82,0.25)', agua:'rgba(100,170,220,0.28)' };
   const POINTS_VIALES=['generic','senal','auto','camioneta','moto','camion','colectivo','bicicleta','victima','impacto','poste','arbol','flecha','hemgoteo','hemcharco','cota','corte'];
   const POINTS_EXTRAS=['puerta','ventana','ventana_balcon','porton','puerta_doble','inmueble','inodoro','lavatorio','banera','ducha','pileta_cocina','heladera','cocina','cama','mesa','mesa_sillas','mesa_rect','silla'];
+  const VEHICLES=new Set(['auto','camioneta','moto','camion','colectivo','bicicleta','vehiculo']);
+  const VEH_TIPICO={ auto:['4,30','1,80'], camioneta:['5,30','1,90'], moto:['2,10','0,80'], camion:['10,00','2,50'], colectivo:['12,00','2,60'], bicicleta:['1,80','0,60'], vehiculo:['4,30','1,80'] };
+  const SCALE_WITH_DRAWING=new Set([...VEHICLES, ...POINTS_EXTRAS]);
+  const _bbCache={};
+  function iconBBox(type){
+    if(_bbCache[type]) return _bbCache[type];
+    const t=document.createElementNS(NS,'svg'); t.setAttribute('style','position:absolute;left:-9999px;top:-9999px;width:20px;height:20px;visibility:hidden;');
+    t.innerHTML='<g>'+iconSvg(type)+'</g>'; document.body.appendChild(t);
+    let b={w:8,h:4,cx:0,cy:0}; try{ const r=t.firstChild.getBBox(); if(r.width>0 && r.height>0) b={w:r.width,h:r.height,cx:r.x+r.width/2,cy:r.y+r.height/2}; }catch(e){}
+    t.remove(); _bbCache[type]=b; return b;
+  }
+  const isRealVeh=p=>VEHICLES.has(p.type) && p.realL>0 && p.realW>0;
+  // Controla medidas reales de vehículos: errores de tipeo (430 en vez de 4,30) y que entre en la hoja.
+  function vehDimsOk(L,W){
+    if(L>30 || W>6) { if(!confirm('Las medidas cargadas son '+fmtM(L)+' de largo y '+fmtM(W)+' de ancho.\n\nParecen muy grandes para un vehículo (¿quisiste escribir, por ejemplo, 4,30 en vez de 430?).\n\n¿Las usás igual?')) return false; }
+    if(W>L) { if(!confirm('El ancho ('+fmtM(W)+') es mayor que el largo ('+fmtM(L)+').\n\n¿Están bien así? (Si los invertiste, tocá Cancelar y corregilos.)')) return false; }
+    const mm=L*mmPerM();
+    if(mm>180) { if(!confirm('A esta escala el vehículo mide '+Math.round(mm)+' mm en la hoja y no entra en el plano (190 × 180 mm).\n\nConviene usar una escala mayor (por ejemplo 1:'+([...$('f_escala').options].map(x=>+x.value).filter(v=>v>=L*1000/170).sort((a,b)=>a-b)[0]||500)+').\n\n¿Lo colocás igual?')) return false; }
+    return true;
+  }
   const INDICIO_CODES=[{v:'',label:'Auto'},{v:'AM',label:'AM'},{v:'HF',label:'HF'},{v:'HR',label:'HR'},{v:'FP',label:'FP'},{v:'PTH',label:'PTH'},{v:'VS',label:'VS'},{v:'PR',label:'PR'},{v:'ME',label:'ME'},{v:'Acu',label:'Acu'},{v:'HD',label:'HD'},{v:'RV',label:'RV'},{v:'RT',label:'RT'},{v:'RL',label:'RL'}];
   let iconTab='viales';
   let lineWhiteMode=false;
@@ -612,6 +671,7 @@
 
   function updatePointHint(){
     const w=$('indicioCodeWrap'); if(w) w.style.display=(currentPointType==='generic'||currentPointType==='senal')?'block':'none';
+    const vw=$('vehDimsWrap'); if(vw){ const isV=VEHICLES.has(currentPointType); vw.style.display=isV?'block':'none'; if(isV){ const t=VEH_TIPICO[currentPointType]||['','']; $('p_real_l').placeholder='Largo (ej. '+t[0]+')'; $('p_real_w').placeholder='Ancho (ej. '+t[1]+')'; } }
     const h=$('pointHint'); if(!h) return;
     h.textContent = currentPointType==='senal'
       ? 'Escribí el número (ej. C1) y hacé clic donde va el círculo. Seleccionala y arrastrá el punto azul hasta la evidencia: la línea se estira. Llevalo al borde del círculo para dejarla sin línea.'
@@ -627,6 +687,7 @@
         '<div class="qp-grid" id="qpGrid"></div>'+
         '<div id="indicioCodeWrap" style="display:none;margin-top:8px;"><label>Código</label><select id="p_indicio_code"></select></div>'+
         '<label>Rótulo (opcional)</label><input type="text" id="p_rotulo" value="" placeholder="Vacío, o A, A1, B-1...">'+
+        '<div id="vehDimsWrap" style="display:none;"><label>Medidas reales (opcional)</label><div class="veh-dims"><input type="text" id="p_real_l" inputmode="decimal" placeholder="Largo"><input type="text" id="p_real_w" inputmode="decimal" placeholder="Ancho"></div><div class="hint">En metros. Si las completás, el vehículo se dibuja <b>a escala real</b>. Vacío = símbolo de tamaño fijo.</div></div>'+
         '<div class="hint" id="pointHint"></div>';
       const grid=$('qpGrid');
       list.forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='qpbtn'+(t===currentPointType?' active':''); b.title=GRAF_LABELS[t]; b.innerHTML='<svg viewBox="-7 -7 14 14">'+iconSvg(t)+'</svg><span>'+GRAF_LABELS[t]+'</span>'; b.addEventListener('click', ()=>{ currentPointType=t; document.querySelectorAll('.qpbtn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updatePointHint(); }); grid.appendChild(b); });
@@ -636,7 +697,7 @@
     } else if(activeTool==='zone'){ tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar el rectángulo.</div>'; }
     else if(activeTool==='dim'){ tb.innerHTML='<label class="chk"><input type="checkbox" id="f_snap_toggle" checked> Ajuste angular</label><label class="chk"><input type="checkbox" id="f_snap_vertices" checked> Imán a vértices y grilla</label><div class="hint">Clic y arrastrá. El valor lo escribís vos.</div>'; }
     else if(activeTool==='wall'){
-      tb.innerHTML='<div class="hint">Clic para agregar vértices (podés arrancar desde la esquina de otro muro). Doble clic para terminar. Para mover un muro usá la herramienta Punto o clic derecho.<br>Con un muro seleccionado: Alt + clic agrega un vértice; doble clic sobre un vértice lo borra.</div>'+
+      tb.innerHTML='<div class="hint"><b>Por medida:</b> clic donde empieza y escribí el largo en el recuadro (Enter). <b>A mano:</b> clic para cada vértice (Mayúscula = ángulo recto). Doble clic o Esc para terminar. Para mover un muro usá la herramienta Punto o clic derecho.<br>Con un muro seleccionado: Alt + clic agrega un vértice; doble clic sobre un vértice lo borra.</div>'+
       '<div class="btnrow" style="margin-top:8px; margin-bottom:8px; flex-direction:column;">'+
         '<button type="button" id="btn_pre_ochava" class="secondary" style="width:100%;font-size:10.5px;padding:6px; background:#2e7d4f; color:#fff; border-color:#1d4a2e;">🪄 Insertar Ochava (45°)</button>'+
         '<button type="button" id="btn_pre_rect" class="secondary" style="width:100%;font-size:10.5px;padding:6px; background:#2563eb; color:#fff; border-color:#1e40af;">🔲 Insertar Muro Rectangular</button>'+
@@ -644,7 +705,7 @@
       '<div class="btnrow"><button type="button" id="btn_finish_wall" class="secondary" style="font-size:10.5px;padding:5px 8px;">Finalizar</button><button type="button" id="btn_cancel_wall" class="danger" style="font-size:10.5px;padding:5px 8px;">Cancelar</button></div>';
       
       $('btn_finish_wall').addEventListener('click', finishWall);
-      $('btn_cancel_wall').addEventListener('click', ()=>{ wallTemp=[]; updateWallPreview(); });
+      $('btn_cancel_wall').addEventListener('click', ()=>{ wallTemp=[]; updateWallPreview(); updateMeasureUI(); });
       
       // Lógica para insertar la Ochava
       $('btn_pre_ochava').addEventListener('click', ()=>{
@@ -674,7 +735,7 @@
           render(); scheduleHistoryPush();
       });
     } else if(activeTool==='line'){
-      tb.innerHTML='<div class="hint">Clic y arrastrá para dibujar una línea recta sin medida.</div>'+
+      tb.innerHTML='<div class="hint">Arrastrá para una línea libre, o hacé <b>un clic</b> y escribí la medida en el recuadro (Enter). Un segundo clic también la termina.</div>'+
         '<label class="chk" style="margin-top:6px;"><input type="checkbox" id="f_line_white"'+(lineWhiteMode?' checked':'')+'> Línea blanca (para cortar líneas negras)</label>'+
         '<div class="hint">La línea blanca tapa muros y líneas que estén debajo. En pantalla se ve punteada gris; al imprimir es blanca.</div>';
       $('f_line_white').addEventListener('change', e=>{ lineWhiteMode=e.target.checked; });
@@ -730,7 +791,7 @@
       }
     }
   }
-  document.querySelectorAll('#toolTabs button').forEach(b=>{ b.addEventListener('click', ()=>{ activeTool=b.dataset.tool; document.querySelectorAll('#toolTabs button').forEach(x=>x.classList.toggle('active',x.dataset.tool===activeTool)); wallTemp=[]; curveTemp=[]; updateWallPreview(); updateCurvePreview(); renderToolBody(); }); });
+  document.querySelectorAll('#toolTabs button').forEach(b=>{ b.addEventListener('click', ()=>{ activeTool=b.dataset.tool; document.querySelectorAll('#toolTabs button').forEach(x=>x.classList.toggle('active',x.dataset.tool===activeTool)); wallTemp=[]; curveTemp=[]; lineStart=null; updateWallPreview(); updateCurvePreview(); updateMeasureUI(); renderToolBody(); }); });
   document.querySelectorAll('.acc-header').forEach(h=>{ h.addEventListener('click', ()=>{ h.parentElement.classList.toggle('open'); }); });
 
   function svgPoint(evt){ const pt=svg.createSVGPoint(); pt.x=evt.clientX; pt.y=evt.clientY; const ctm=svg.getScreenCTM().inverse(); const p=pt.matrixTransform(ctm); return {x:Math.round(p.x*10)/10, y:Math.round(p.y*10)/10}; }
@@ -738,8 +799,54 @@
   function snapAngle(start, current){ const cb=$('f_snap_toggle'); if(cb && !cb.checked) return {x:current.x,y:current.y}; const dx=current.x-start.x, dy=current.y-start.y; const dist=Math.hypot(dx,dy); if(dist<0.5) return {x:current.x,y:current.y}; let angle=Math.atan2(dy,dx)*180/Math.PI; if(angle<0) angle+=360; const snaps=Array.from({length:24},(_,i)=>i*15); let best=null, bestD=999; snaps.forEach(s=>{ const d=angDiff(angle,s); if(d<bestD){bestD=d;best=s;} }); if(bestD<=4){ const rad=best*Math.PI/180; return {x:Math.round((start.x+dist*Math.cos(rad))*10)/10, y:Math.round((start.y+dist*Math.sin(rad))*10)/10}; } return {x:current.x,y:current.y}; }
   
   // AHORA 1 CUADRADITO = 10mm EN EL PAPEL. A 1:100, 10mm = 1 metro.
+  // ---- Cambio de escala con dibujo hecho: se ofrece conservar las medidas reales ----
+  let lastMps=null;
+  const escTxt=m=>'1:'+(Math.round(m*1000)/10).toString().replace('.',',');
+  function drawingHasContent(){ return !!(state.points.length||state.zones.length||state.dims.length||state.walls.length||state.lines.length||state.curves.length||state.texts.length||state.baseline); }
+  function onScaleChanged(){
+    const nm=metersPerSquare(), om=lastMps;
+    if(om && Math.abs(nm-om)>1e-9 && drawingHasContent()){
+      const k=om/nm, como = k<1 ? 'se achica (×'+(Math.round(k*100)/100).toString().replace('.',',')+')' : 'se agranda (×'+(Math.round(k*100)/100).toString().replace('.',',')+')';
+      if(confirm('Cambiaste la escala de '+escTxt(om)+' a '+escTxt(nm)+'.\n\n¿Querés CONSERVAR LAS MEDIDAS REALES del dibujo?\n\n• Aceptar: el dibujo '+como+' en la hoja y todo sigue midiendo lo mismo en metros. (Recomendado)\n• Cancelar: el dibujo queda igual en la hoja, pero sus medidas en metros cambian.')){
+        rescaleDrawing(k);
+      }
+    }
+    lastMps=nm; render(); pushHistory();
+  }
+  // Tipos que son objetos físicos: con la escala cambia su tamaño en la hoja. Señales, indicios y símbolos quedan igual.
+  function rescaleDrawing(k){
+    const C={x:95,y:90}, T=(x,y)=>[r3(C.x+(x-C.x)*k), r3(C.y+(y-C.y)*k)];
+    state.walls.forEach(o=>{ o.points=o.points.map(p=>{ const [x,y]=T(p.x,p.y); return {x,y}; }); });
+    state.curves.forEach(o=>{ o.points=o.points.map(p=>{ const [x,y]=T(p.x,p.y); return {x,y}; }); });
+    state.lines.forEach(o=>{ [o.x1,o.y1]=T(o.x1,o.y1); [o.x2,o.y2]=T(o.x2,o.y2); });
+    state.dims.forEach(o=>{ [o.x1,o.y1]=T(o.x1,o.y1); [o.x2,o.y2]=T(o.x2,o.y2); });
+    state.zones.forEach(o=>{ const [cx,cy]=T(o.x+o.w/2, o.y+o.h/2); o.w=r3(o.w*k); o.h=r3(o.h*k); o.x=r3(cx-o.w/2); o.y=r3(cy-o.h/2); });
+    state.texts.forEach(o=>{ [o.x,o.y]=T(o.x,o.y); });
+    state.points.forEach(p=>{
+      if(p.type==='senal'){ // se conserva el lugar exacto de la evidencia (punta de la línea)
+        const sc=state.iconScale*(p.scale||1), r=3*sc, L=(p.arrowLen!=null?p.arrowLen:8), a=(p.rot!=null?p.rot:45)*Math.PI/180, d=L>0?r+L:0;
+        const [tx,ty]=T(p.x+Math.cos(a)*d, p.y+Math.sin(a)*d); p.x=r3(tx-Math.cos(a)*d); p.y=r3(ty-Math.sin(a)*d); return;
+      }
+      [p.x,p.y]=T(p.x,p.y);
+      if(SCALE_WITH_DRAWING.has(p.type) && !(p.realL>0 && p.realW>0)) p.scale=r3(Math.max(0.05, Math.min(40, (p.scale||1)*k)));
+    });
+    if(state.baseline){ [state.baseline.x0,state.baseline.y0]=T(state.baseline.x0,state.baseline.y0); }
+    if(state.refImg && state.refImg.src){ [state.refImg.cx,state.refImg.cy]=T(state.refImg.cx,state.refImg.cy); state.refImg.scalePct=r3((state.refImg.scalePct||100)*k); const sl=$('f_refimg_scale'); if(sl){ sl.value=Math.round(state.refImg.scalePct); $('f_refimg_scale_val').textContent=Math.round(state.refImg.scalePct)+'%'; } if(typeof renderRefImage==='function') renderRefImage(); }
+    // aviso si algo quedó fuera de la hoja
+    const xs=[], ys=[]; const add=(x,y)=>{ xs.push(x); ys.push(y); };
+    state.walls.concat(state.curves).forEach(o=>o.points.forEach(p=>add(p.x,p.y))); state.lines.concat(state.dims).forEach(o=>{ add(o.x1,o.y1); add(o.x2,o.y2); });
+    state.zones.forEach(o=>{ add(o.x,o.y); add(o.x+o.w,o.y+o.h); }); state.points.concat(state.texts).forEach(o=>add(o.x,o.y));
+    if(xs.length && (Math.min(...xs)<-0.5 || Math.max(...xs)>190.5 || Math.min(...ys)<-0.5 || Math.max(...ys)>180.5))
+      setTimeout(()=>alert('⚠️ Con la nueva escala, parte del dibujo quedó fuera de la hoja.\nAlejá el zoom (botón −) para verlo, o elegí una escala más chica (por ejemplo 1:200).'), 50);
+  }
   function metersPerSquare(){ const s=$('f_escala').value; if(s==='custom'){ const v=parseFloat($('f_customscale').value); return (isNaN(v)||v<=0)?1:v; } return (parseFloat(s)||100)/100; }
   
+  // milímetros de papel por metro real (1:100 -> 10 mm por metro)
+  function mmPerM(){ return 10/metersPerSquare(); }
+  function fmtM(m){ return (Math.round(m*100)/100).toFixed(2).replace('.',',')+' m'; }
+  function parseNum(v){ if(v==null) return NaN; const t=String(v).trim().replace(/\s+/g,'').replace(/m$/i,'').replace(',','.'); if(t==='' || !/^[-+]?\d*\.?\d+$/.test(t)) return NaN; return parseFloat(t); }
+  const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const r3=v=>Math.round(v*1000)/1000;
   function niceSeg(v){ if(v<=0) return 1; const pow=Math.pow(10,Math.floor(Math.log10(v))); const n=v/pow; let nice; if(n<1.5) nice=1; else if(n<3.5) nice=2; else if(n<7.5) nice=5; else nice=10; return +(nice*pow).toFixed(2); }
   function normRect(a,b){ return {x:Math.min(a.x,b.x), y:Math.min(a.y,b.y), w:Math.abs(b.x-a.x), h:Math.abs(b.y-a.y)}; }
   function findElement(id, kind){
@@ -811,8 +918,116 @@
   }
   function updateWallPreview(){ const el=$('wallPreview'); if(wallTemp.length<1){ el.style.display='none'; return; } el.setAttribute('points', wallTemp.map(p=>p.x+','+p.y).join(' ')); el.style.display='block'; }
   function updateCurvePreview(){ const el=$('curvePreview'); if(curveTemp.length<1){ el.style.display='none'; return; } el.setAttribute('d', catmullRomPath(curveTemp)); el.style.display='block'; }
+  // Con Mayúscula apretada, el vértice del muro se alinea a 0/15/30/45/90° (como la línea y la cota)
+  function snapAngleIfShift(a,b,evt){ return (evt && evt.shiftKey) ? snapAngle(a,b) : b; }
   function dedupePts(pts){ return pts.filter((p,i)=>i===0 || Math.hypot(p.x-pts[i-1].x, p.y-pts[i-1].y)>0.3); }
-  function finishWall(){ const pts=dedupePts(wallTemp); if(pts.length>=2){ state.walls.push({id:'wl'+Date.now(), points:pts}); } wallTemp=[]; updateWallPreview(); render(); scheduleHistoryPush(); }
+  // Cota automática paralela a un tramo, separada 'off' mm hacia el lado (nx,ny)
+  function addAutoDim(a,b,nx,ny,off){
+    off=off||4; state.dims.push({id:uid('dim'), x1:r3(a.x+nx*off), y1:r3(a.y+ny*off), x2:r3(b.x+nx*off), y2:r3(b.y+ny*off), label:fmtM(Math.hypot(b.x-a.x,b.y-a.y)/mmPerM()), auto:true, dashed:false, hideLabel:false});
+  }
+  function pointInPoly(p, pts){ let ins=false; for(let i=0,j=pts.length-1;i<pts.length;j=i++){ const a=pts[i], b=pts[j]; if(((a.y>p.y)!==(b.y>p.y)) && (p.x < (b.x-a.x)*(p.y-a.y)/((b.y-a.y)||1e-9)+a.x)) ins=!ins; } return ins; }
+  function finishWall(){
+    const pts=dedupePts(wallTemp);
+    if(pts.length>=2){
+      state.walls.push({id:uid('wl'), points:pts.map(p=>({x:p.x,y:p.y}))});
+      // cotas de los tramos que se dibujaron por medida (solo esos: los demás no se midieron)
+      if($('mb_cotas') && $('mb_cotas').checked){
+        const closed=pts.length>=4 && Math.hypot(pts[0].x-pts[pts.length-1].x, pts[0].y-pts[pts.length-1].y)<0.05;
+        for(let i=1;i<pts.length;i++){ if(!pts[i].m) continue;
+          const a=pts[i-1], b=pts[i], L=Math.hypot(b.x-a.x,b.y-a.y)||1; let nx=(b.y-a.y)/L, ny=-(b.x-a.x)/L;
+          if(closed && pointInPoly({x:(a.x+b.x)/2+nx*0.5, y:(a.y+b.y)/2+ny*0.5}, pts)){ nx=-nx; ny=-ny; }
+          addAutoDim(a,b,nx,ny,4);
+        }
+      }
+    }
+    wallTemp=[]; updateWallPreview(); updateMeasureUI(); render(); scheduleHistoryPush();
+  }
+
+  // ---- Dibujar por medida: Muro (varios tramos) y Línea (un tramo) ----
+  let lineStart=null, lastMouse=null;
+  function measureCtx(){
+    if(activeTool==='wall' && wallTemp.length>=1){ const n=wallTemp.length; return {kind:'wall', last:wallTemp[n-1], prev:n>=2?wallTemp[n-2]:null}; }
+    if(activeTool==='line' && lineStart) return {kind:'line', last:lineStart, prev:null};
+    return null;
+  }
+  // rumbo del próximo tramo (radianes, en coordenadas de la hoja)
+  function measureHeading(ctx){
+    const a=parseNum($('mb_ang').value);
+    const prevH = ctx.prev ? Math.atan2(ctx.last.y-ctx.prev.y, ctx.last.x-ctx.prev.x) : null;
+    if(!isNaN(a)) return prevH===null ? -a*Math.PI/180 : prevH + a*Math.PI/180;
+    if(lastMouse && Math.hypot(lastMouse.x-ctx.last.x, lastMouse.y-ctx.last.y)>1){ const m=snapAngle(ctx.last, lastMouse); return Math.atan2(m.y-ctx.last.y, m.x-ctx.last.x); }
+    return prevH===null ? 0 : prevH;
+  }
+  function updateMeasurePreview(){
+    const ctx=measureCtx(), ln=$('measurePreview'), lb=$('measureLabel'), st=$('measureStart');
+    if(!ctx){ ln.style.display='none'; lb.style.display='none'; st.style.display='none'; return; }
+    st.setAttribute('cx',ctx.last.x); st.setAttribute('cy',ctx.last.y); st.style.display = ctx.kind==='line' ? 'block' : 'none';
+    const typed=parseNum($('mb_len').value), h=measureHeading(ctx);
+    let Lmm;
+    if(typed>0) Lmm=typed*mmPerM();
+    else if(lastMouse){ const m=snapAngle(ctx.last,lastMouse); Lmm=Math.hypot(m.x-ctx.last.x, m.y-ctx.last.y); }
+    else Lmm=0;
+    if(Lmm<0.2){ ln.style.display='none'; lb.style.display='none'; return; }
+    const ex=ctx.last.x+Math.cos(h)*Lmm, ey=ctx.last.y+Math.sin(h)*Lmm;
+    ln.setAttribute('x1',ctx.last.x); ln.setAttribute('y1',ctx.last.y); ln.setAttribute('x2',ex); ln.setAttribute('y2',ey); ln.style.display='block';
+    const txt=fmtM(Lmm/mmPerM()), w=txt.length*1.75+2.4, mx=(ctx.last.x+ex)/2, my=(ctx.last.y+ey)/2-2.6;
+    const r=lb.querySelector('rect'), t=lb.querySelector('text');
+    r.setAttribute('x',mx-w/2); r.setAttribute('y',my-3.2); r.setAttribute('width',w); t.setAttribute('x',mx); t.setAttribute('y',my); t.textContent=txt;
+    t.setAttribute('fill', typed>0 ? '#1e40af' : '#6b7280'); lb.style.display='block';
+  }
+  function updateMeasureUI(focus){
+    const box=$('measureBox'), ctx=measureCtx();
+    if(!ctx){ box.style.display='none'; updateMeasurePreview(); return; }
+    const first=!ctx.prev;
+    $('mbTitle').textContent = ctx.kind==='line' ? 'Línea por medida' : (first ? 'Primer tramo por medida' : 'Próximo tramo por medida');
+    $('mbAngLbl').textContent = first ? 'Dirección' : 'Giro';
+    $('mbHelp').innerHTML = first
+      ? 'Dirección: 0 = →, 90 = ↑, 180 = ←, 270 = ↓.<br>Vacío: hacia donde apunta el mouse.'
+      : 'Giro: 90 = a la derecha en escuadra, -90 = a la izquierda, 0 = recto.<br>Vacío: hacia donde apunta el mouse.';
+    const isWall=ctx.kind==='wall';
+    $('mb_undo').style.display = isWall && wallTemp.length>=2 ? '' : 'none';
+    $('mb_close').style.display = isWall && wallTemp.length>=3 ? '' : 'none';
+    $('mb_end').style.display = isWall && wallTemp.length>=2 ? '' : 'none';
+    const wasHidden = box.style.display==='none';
+    box.style.display='block';
+    if(wasHidden){ const r=svg.getBoundingClientRect(); box.style.left=Math.max(8, Math.min(window.innerWidth-box.offsetWidth-8, r.left+8))+'px'; box.style.top=Math.max(8, Math.min(window.innerHeight-box.offsetHeight-8, r.top+8))+'px'; }
+    if(focus){ setTimeout(()=>{ const el=$('mb_len'); if(el && measureCtx()){ el.focus({preventScroll:true}); el.select(); } },0); }
+    updateMeasurePreview();
+  }
+  function applyMeasure(){
+    const ctx=measureCtx(); if(!ctx) return;
+    const lenEl=$('mb_len'), angEl=$('mb_ang');
+    const L=parseNum(lenEl.value);
+    if(!(L>0)){ lenEl.classList.add('bad'); lenEl.focus(); setTimeout(()=>lenEl.classList.remove('bad'),900); return; }
+    if(angEl.value.trim()!=='' && isNaN(parseNum(angEl.value))){ angEl.classList.add('bad'); angEl.focus(); setTimeout(()=>angEl.classList.remove('bad'),900); return; }
+    const h=measureHeading(ctx), Lmm=L*mmPerM();
+    const pt={x:r3(ctx.last.x+Math.cos(h)*Lmm), y:r3(ctx.last.y+Math.sin(h)*Lmm), m:true};
+    if(ctx.kind==='wall'){ wallTemp.push(pt); updateWallPreview(); }
+    else {
+      const o={id:uid('ln'), x1:ctx.last.x, y1:ctx.last.y, x2:pt.x, y2:pt.y}; if(lineWhiteMode) o.color='white';
+      state.lines.push(o);
+      if($('mb_cotas').checked && !lineWhiteMode){ const nx=(pt.y-o.y1)/Lmm, ny=-(pt.x-o.x1)/Lmm; addAutoDim({x:o.x1,y:o.y1}, pt, nx, ny, 4); }
+      lineStart=null; selectedId=null; render(); scheduleHistoryPush();
+    }
+    lenEl.value=''; angEl.value='';
+    updateMeasureUI(true);
+  }
+  $('mb_ok').addEventListener('click', applyMeasure);
+  $('mb_undo').addEventListener('click', ()=>{ if(wallTemp.length>=2){ wallTemp.pop(); updateWallPreview(); updateMeasureUI(true); } });
+  $('mb_close').addEventListener('click', ()=>{ if(wallTemp.length>=3){ wallTemp.push({x:wallTemp[0].x, y:wallTemp[0].y}); finishWall(); } });
+  $('mb_end').addEventListener('click', ()=>{ finishWall(); });
+  // arrastrar la caja por su título, para que no tape el dibujo
+  (function(){ const box=$('measureBox'), t=$('mbTitle'); let d=null; t.style.cursor='move'; t.title='Arrastrá para mover este recuadro';
+    t.addEventListener('mousedown', e=>{ d={x:e.clientX-box.offsetLeft, y:e.clientY-box.offsetTop}; e.preventDefault(); });
+    document.addEventListener('mousemove', e=>{ if(!d) return; box.style.left=Math.max(0,Math.min(window.innerWidth-box.offsetWidth, e.clientX-d.x))+'px'; box.style.top=Math.max(0,Math.min(window.innerHeight-box.offsetHeight, e.clientY-d.y))+'px'; });
+    document.addEventListener('mouseup', ()=>{ d=null; }); })();
+  ['mb_len','mb_ang'].forEach(id=>{
+    $(id).addEventListener('keydown', e=>{
+      if(e.key==='Enter'){ e.preventDefault(); applyMeasure(); }
+      else if(e.code==='Space'){ e.preventDefault(); e.target.blur(); spaceDown=true; svg.style.cursor='grab'; } // Espacio = mover la hoja, como siempre
+    });
+    $(id).addEventListener('input', updateMeasurePreview);
+  });
   function finishCurve(){ const pts=dedupePts(curveTemp); if(pts.length>=2){ state.curves.push({id:'cv'+Date.now(), points:pts}); } curveTemp=[]; updateCurvePreview(); render(); scheduleHistoryPush(); }
 
   function openZonePopover(cx,cy,id,isNew){
@@ -832,7 +1047,10 @@
   }
   function openDimPopover(cx,cy,id,isEdit){
     const d=state.dims.find(x=>x.id===id); if(!d) return;
-    let html='<label>Valor medido</label><input type="text" id="pop_label" value="'+esc(d.label)+'" placeholder="Ej: 18,8m">'+
+    const segun=fmtM(Math.hypot(d.x2-d.x1,d.y2-d.y1)/mmPerM());
+    let html='<label class="chk" style="margin-top:0;"><input type="checkbox" id="pop_auto"'+(d.auto?' checked':'')+'> Medida automática (según el dibujo: '+segun+')</label>'+
+      '<label>Valor medido</label><input type="text" id="pop_label" value="'+esc(d.auto?segun:d.label)+'" placeholder="Ej: 18,80 m"'+(d.auto?' disabled':'')+'>'+
+      '<div class="hint">Según el dibujo y la escala, esta cota mide <b>'+segun+'</b>.</div>'+
       '<div style="display:flex; gap:4px; margin-top:6px;">'+
         '<button type="button" class="sym-btn" data-sym="R " style="padding:2px 6px; font-size:11px; flex:1;">R</button>'+
         '<button type="button" class="sym-btn" data-sym="Ø " style="padding:2px 6px; font-size:11px; flex:1;">Ø</button>'+
@@ -854,7 +1072,8 @@
             }
         });
     });
-    $('pop_save').addEventListener('click', ()=>{ d.label=$('pop_label').value; d.dashed=$('pop_dashed').checked; d.hideLabel=$('pop_hidelabel').checked; hidePopover(); render(); scheduleHistoryPush(); });
+    $('pop_auto').addEventListener('change', e=>{ const el=$('pop_label'); el.disabled=e.target.checked; if(e.target.checked) el.value=segun; });
+    $('pop_save').addEventListener('click', ()=>{ d.auto=$('pop_auto').checked; d.label=d.auto?segun:$('pop_label').value; d.dashed=$('pop_dashed').checked; d.hideLabel=$('pop_hidelabel').checked; hidePopover(); render(); scheduleHistoryPush(); });
     $('pop_cancel').addEventListener('click', ()=>{ if(!isEdit) state.dims=state.dims.filter(x=>x.id!==id); hidePopover(); render(); scheduleHistoryPush(); });
     if(isEdit) $('pop_delete').addEventListener('click', ()=>{ state.dims=state.dims.filter(x=>x.id!==id); if(selectedId && selectedId.id===id) selectedId=null; hidePopover(); render(); scheduleHistoryPush(); });
   }
@@ -880,13 +1099,20 @@
   }
   function openPointPopover(cx,cy,id){
     const p=state.points.find(x=>x.id===id); if(!p) return;
-    let html='<label>Rótulo (área)</label><input type="text" id="pop_rotulo_p" value="'+esc(p.rotulo)+'">'+
+    let html='<label>Rótulo</label><input type="text" id="pop_rotulo_p" value="'+esc(p.rotulo)+'">'+
       '<label class="chk" style="margin-top:6px;"><input type="checkbox" id="pop_circle_p" '+(p.circleLetter?'checked':'')+'>⭕ Círculo alrededor</label>'+
       '<label>Descripción</label><textarea id="pop_desc_p">'+esc(p.desc)+'</textarea>'+
+      (VEHICLES.has(p.type) ? '<label>Medidas reales (opcional, en metros)</label><div class="veh-dims"><input type="text" id="pop_real_l" inputmode="decimal" placeholder="Largo" value="'+(p.realL>0?String(p.realL).replace('.',','):'')+'"><input type="text" id="pop_real_w" inputmode="decimal" placeholder="Ancho" value="'+(p.realW>0?String(p.realW).replace('.',','):'')+'"></div><div class="hint">Vacío = símbolo de tamaño fijo.</div>' : '')+
       '<div class="btnrow"><button id="pop_save_p">Guardar</button><button id="pop_cancel_p" class="secondary" type="button">Cerrar</button><button id="pop_delete_p" class="danger" type="button">🗑️</button></div>';
     showPopover(cx,cy,html);
     setTimeout(()=>{ const el=$('pop_rotulo_p'); if(el){el.focus(); el.select();} },10);
-    $('pop_save_p').addEventListener('click', ()=>{ p.rotulo=$('pop_rotulo_p').value; p.circleLetter=$('pop_circle_p').checked; p.desc=$('pop_desc_p').value; hidePopover(); render(); scheduleHistoryPush(); });
+    $('pop_save_p').addEventListener('click', ()=>{
+      if($('pop_real_l')){
+        const tl=$('pop_real_l').value.trim(), tw=$('pop_real_w').value.trim(), L=parseNum(tl), W=parseNum(tw);
+        if(tl||tw){ if(!(L>0 && W>0)){ alert('Completá largo y ancho en metros (por ejemplo 4,30 y 1,80), o dejá los dos vacíos para usar el símbolo.'); return; } if((L!==p.realL || W!==p.realW) && !vehDimsOk(L,W)) return; p.realL=L; p.realW=W; }
+        else { delete p.realL; delete p.realW; }
+      }
+      p.rotulo=$('pop_rotulo_p').value; p.circleLetter=$('pop_circle_p').checked; p.desc=$('pop_desc_p').value; hidePopover(); render(); scheduleHistoryPush(); });
     $('pop_cancel_p').addEventListener('click', hidePopover);
     $('pop_delete_p').addEventListener('click', ()=>{ state.points=state.points.filter(x=>x.id!==id); if(selectedId && selectedId.id===id) selectedId=null; hidePopover(); render(); scheduleHistoryPush(); });
   }
@@ -916,7 +1142,7 @@
   }
   function showContextMenu(x,y,id,kind){
     const obj=findElement(id, kind); if(!obj) return;
-    const canResize=(kind==='point'||kind==='zone'||kind==='text');
+    const canResize=(kind==='point'||kind==='zone'||kind==='text') && !(kind==='point' && isRealVeh(obj));
     const canEdit=(kind==='point'||kind==='zone'||kind==='dim'||kind==='text');
     const canFlip=(kind==='point' && obj.type!=='senal');
     const B=(id_,txt,extra)=>'<button type="button" id="'+id_+'" class="secondary" style="flex:1;padding:4px 5px;font-size:11px;'+(extra||'')+'">'+txt+'</button>';
@@ -1008,6 +1234,11 @@
     if(spaceDown || evt.button===1){ panState={startX:evt.clientX, startY:evt.clientY, viewX:state.view.x, viewY:state.view.y, ctm0:svg.getScreenCTM().inverse()}; evt.preventDefault(); return; }
     if(evt.button===2) return; // el clic derecho solo abre el menú contextual
     const hit=pickHit(evt);
+    // Doble clic propio: el navegador no lo detecta si el objeto se redibuja entre los dos clics
+    const now=Date.now();
+    if(lastPress && now-lastPress.t<450 && Math.hypot(evt.clientX-lastPress.x, evt.clientY-lastPress.y)<6 && hit && hit.dataset.id===lastPress.id){
+      lastPress=null; if(editByDoubleClick(evt, hit)){ ownDblAt=Date.now(); dragTarget=null; suppressClickUntil=Date.now()+350; evt.preventDefault(); return; }
+    } else lastPress = hit ? {t:now, x:evt.clientX, y:evt.clientY, id:hit.dataset.id} : null;
     if(placingOpeningOn(hit)) return; // la puerta/ventana se coloca sobre el muro en el clic
     const p=svgPoint(evt);
     if(state.calcoMoveMode){ dragTarget={dragType:'calco-move', startX:p.x, startY:p.y, origCx:state.refImg.cx, origCy:state.refImg.cy}; didDrag=false; return; }
@@ -1085,6 +1316,7 @@
   svg.addEventListener('mousemove', function(evt){
     if(panState){ const p0=new DOMPoint(panState.startX, panState.startY).matrixTransform(panState.ctm0); const p1=new DOMPoint(evt.clientX, evt.clientY).matrixTransform(panState.ctm0); state.view.x=panState.viewX-(p1.x-p0.x); state.view.y=panState.viewY-(p1.y-p0.y); applyViewBox(); return; }
     const raw=svgPoint(evt);
+    lastMouse=raw; if(measureCtx()) updateMeasurePreview();
     if(!state.calcoMoveMode && (activeTool==='point' || activeTool==='dim' || activeTool==='wall' || activeTool==='curve' || activeTool==='line')){
       const s=snapTarget(raw, dragTarget && dragTarget.id ? dragTarget.id : null);
       updateSnapIndicator(s);
@@ -1164,7 +1396,7 @@
       const p=svgPoint(evt); const s1=snapTarget(p, null); const s2=snapAngle(start, s1);
       $('linePreview').style.display='none';
       const dist=Math.hypot(s2.x-start.x, s2.y-start.y);
-      if(dist>1){ const obj={id:'ln'+Date.now(), x1:start.x, y1:start.y, x2:s2.x, y2:s2.y}; if(lineWhiteMode) obj.color='white'; state.lines.push(obj); selectedId=null; suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); }
+      if(dist>1){ const obj={id:uid('ln'), x1:start.x, y1:start.y, x2:s2.x, y2:s2.y}; if(lineWhiteMode) obj.color='white'; state.lines.push(obj); selectedId=null; lineStart=null; updateMeasureUI(); suppressClickUntil=Date.now()+350; render(); scheduleHistoryPush(); }
     }
   });
 
@@ -1174,7 +1406,7 @@
     if(state.calcoMoveMode){ return; }
     const hit=pickHit(evt);
     if(placingOpeningOn(hit)){ placeOpeningOnWall(svgPoint(evt), hit.dataset.id, hit.dataset.kind); return; }
-    if(hit && hit.dataset.kind && !(activeTool==='wall' || activeTool==='curve')){ selectedId={id:hit.dataset.id, kind:hit.dataset.kind}; render(); return; }
+    if(hit && hit.dataset.kind && !(activeTool==='wall' || activeTool==='curve' || activeTool==='line')){ selectedId={id:hit.dataset.id, kind:hit.dataset.kind}; render(); return; }
     // clic en una parte vacía con algo seleccionado: solo se suelta la selección
     // (con Punto o Texto no se coloca nada en ese clic; con Muro/Curva el clic además marca el vértice)
     if(selectedId && !(hit && hit.dataset.kind)){
@@ -1188,12 +1420,23 @@
       const circleLetter=$('p_rotulo_circle') ? $('p_rotulo_circle').checked : currentCircleLetter;
       const np={id:'pt'+Date.now()+Math.random().toString(16).slice(2), type:currentPointType, rotulo:currentRotulo, desc:'', x:s.x, y:s.y, rot:0, circleLetter:circleLetter};
       if(currentPointType==='senal'){ np.rot=45; np.arrowLen=8; }
+      if(VEHICLES.has(currentPointType) && $('p_real_l')){
+        const L=parseNum($('p_real_l').value), W=parseNum($('p_real_w').value);
+        if(($('p_real_l').value.trim()||$('p_real_w').value.trim()) && !(L>0 && W>0)){ alert('Para dibujarlo a escala completá largo y ancho en metros (por ejemplo 4,30 y 1,80), o dejá los dos vacíos para usar el símbolo.'); return; }
+        if(L>0 && W>0){ if(!vehDimsOk(L,W)) return; np.realL=L; np.realW=W; }
+        $('p_real_l').value=''; $('p_real_w').value='';
+      }
       state.points.push(np);
       // el rótulo no se arrastra al próximo objeto: se pone solo si el usuario lo escribe
       $('p_rotulo').value=''; if($('p_indicio_code')) $('p_indicio_code').value='';
       render(); scheduleHistoryPush();
     }
-    else if(activeTool==='wall'){ const s=snapTarget(p, null); wallTemp.push({x:s.x, y:s.y}); updateWallPreview(); }
+    else if(activeTool==='wall'){ const s=snapTarget(p, null); const last=wallTemp[wallTemp.length-1]; const q=last?snapAngleIfShift(last,s,evt):s; wallTemp.push({x:q.x, y:q.y}); updateWallPreview(); updateMeasureUI(true); }
+    else if(activeTool==='line'){
+      const s=snapTarget(p, null);
+      if(!lineStart){ lineStart={x:s.x, y:s.y}; updateMeasureUI(true); }
+      else { const q=snapAngle(lineStart, s); if(Math.hypot(q.x-lineStart.x,q.y-lineStart.y)>1){ const o={id:uid('ln'), x1:lineStart.x, y1:lineStart.y, x2:q.x, y2:q.y}; if(lineWhiteMode) o.color='white'; state.lines.push(o); scheduleHistoryPush(); } lineStart=null; render(); updateMeasureUI(); }
+    }
     else if(activeTool==='curve'){ const s=snapTarget(p, null); curveTemp.push({x:s.x, y:s.y}); updateCurvePreview(); }
     else if(activeTool==='text'){
       const s=snapTarget(p, null);
@@ -1219,11 +1462,28 @@
     selectedId=null; render();
   }, true); // en captura: se evalúa antes de que el plano se redibuje y cambie el elemento clicado
 
+  let lastPress=null, ownDblAt=0;
+  function editByDoubleClick(evt, hit){
+    if(activeTool==='wall' || activeTool==='curve') return false; // ahí el doble clic termina el trazo
+    const k=hit.dataset.kind || (selectedId && selectedId.id===hit.dataset.id ? selectedId.kind : null); // los manejadores azules no traen el tipo
+    if(hit.dataset.handleSub && hit.dataset.handleSub.startsWith('v') && selectedId && (selectedId.kind==='wall'||selectedId.kind==='curve')){
+      const obj=findElement(selectedId.id, selectedId.kind), idx=parseInt(hit.dataset.handleSub.slice(1));
+      if(obj && obj.points.length>2){ obj.points.splice(idx,1); render(); scheduleHistoryPush(); }
+      return true;
+    }
+    if(k==='point'){ openPointPopover(evt.clientX, evt.clientY, hit.dataset.id); return true; }
+    if(k==='text'){ openTextPopover(evt.clientX, evt.clientY, hit.dataset.id, false); return true; }
+    if(k==='dim' || k==='dimlabel'){ openDimPopover(evt.clientX, evt.clientY, hit.dataset.id, true); return true; }
+    if(k==='zone'){ openZonePopover(evt.clientX, evt.clientY, hit.dataset.id, false); return true; }
+    return false;
+  }
   svg.addEventListener('dblclick', function(evt){
     if(activeTool==='wall'){ finishWall(); return; }
     if(activeTool==='curve'){ finishCurve(); return; }
+    if(Date.now()-ownDblAt<700) return; // ya lo resolvió el doble clic propio
     const hit=pickHit(evt);
     if(!hit) return;
+    if($('floatPopover').style.display==='block') return;
     if(hit.dataset.kind==='point'){ openPointPopover(evt.clientX, evt.clientY, hit.dataset.id); return; }
     if(hit.dataset.kind==='text'){ openTextPopover(evt.clientX, evt.clientY, hit.dataset.id, false); return; }
     if(hit.dataset.kind==='dim'){ openDimPopover(evt.clientX, evt.clientY, hit.dataset.id, true); return; }
@@ -1311,6 +1571,106 @@
     render(); scheduleHistoryPush();
   });
 
+  // ================= PLANTILLAS DE ESCENARIO =================
+  // Se dibujan en metros reales con la escala elegida; quedan como muros, líneas y textos comunes (editables).
+  const TPL={
+    calle:{ name:'Calle', params:[['calz','Ancho de calzada',8],['ver','Ancho de vereda',3]], orient:[['0','Horizontal'],['90','Vertical']] },
+    cruce:{ name:'Cruce', params:[['calz','Ancho de calzada',8],['ver','Ancho de vereda',3],['radio','Radio del cordón',2],['och','Ochava (0 = sin)',3]] },
+    te:{ name:'Cruce en T', params:[['calz','Ancho de calzada',8],['ver','Ancho de vereda',3],['radio','Radio del cordón',2],['och','Ochava (0 = sin)',3]], orient:[['0','Calle hacia abajo'],['180','Calle hacia arriba'],['90','Calle hacia la izquierda'],['270','Calle hacia la derecha']] },
+    ruta:{ name:'Ruta', params:[['calz','Ancho de calzada',7.3],['banq','Ancho de banquina',2.5],['alam','Hasta el alambrado (0 = sin)',6]], orient:[['0','Horizontal'],['90','Vertical']] },
+    rotonda:{ name:'Rotonda', params:[['isleta','Radio de la isleta',6],['anillo','Ancho del anillo',8],['acceso','Ancho de los accesos',7]] }
+  };
+  const TPL_ICON={
+    calle:'<line x1="0" y1="9" x2="40" y2="9" stroke="#111" stroke-width="1.4"/><line x1="0" y1="21" x2="40" y2="21" stroke="#111" stroke-width="1.4"/><line x1="0" y1="4" x2="40" y2="4" stroke="#111" stroke-width="0.7"/><line x1="0" y1="26" x2="40" y2="26" stroke="#111" stroke-width="0.7"/><line x1="0" y1="15" x2="40" y2="15" stroke="#111" stroke-width="0.6" stroke-dasharray="2 1.5"/>',
+    cruce:'<path d="M0,9 H13 Q15,9 15,7 V0 M25,0 V7 Q25,9 27,9 H40 M0,21 H13 Q15,21 15,23 V30 M25,30 V23 Q25,21 27,21 H40" fill="none" stroke="#111" stroke-width="1.4"/><path d="M0,4 H8 L10,2 V0 M30,0 V2 L32,4 H40 M0,26 H8 L10,28 V30 M30,30 V28 L32,26 H40" fill="none" stroke="#111" stroke-width="0.7"/>',
+    te:'<line x1="0" y1="9" x2="40" y2="9" stroke="#111" stroke-width="1.4"/><line x1="0" y1="4" x2="40" y2="4" stroke="#111" stroke-width="0.7"/><path d="M0,21 H13 Q15,21 15,23 V30 M25,30 V23 Q25,21 27,21 H40" fill="none" stroke="#111" stroke-width="1.4"/><path d="M0,26 H8 L10,28 V30 M30,30 V28 L32,26 H40" fill="none" stroke="#111" stroke-width="0.7"/>',
+    ruta:'<line x1="0" y1="10" x2="40" y2="10" stroke="#111" stroke-width="1.4"/><line x1="0" y1="20" x2="40" y2="20" stroke="#111" stroke-width="1.4"/><line x1="0" y1="7" x2="40" y2="7" stroke="#111" stroke-width="0.6"/><line x1="0" y1="23" x2="40" y2="23" stroke="#111" stroke-width="0.6"/><line x1="0" y1="15" x2="40" y2="15" stroke="#111" stroke-width="0.6" stroke-dasharray="2 1.5"/><line x1="0" y1="2" x2="40" y2="2" stroke="#111" stroke-width="0.6" stroke-dasharray="0.6 1"/><line x1="0" y1="28" x2="40" y2="28" stroke="#111" stroke-width="0.6" stroke-dasharray="0.6 1"/>',
+    rotonda:'<circle cx="20" cy="15" r="11" fill="none" stroke="#111" stroke-width="1.3"/><circle cx="20" cy="15" r="4.5" fill="none" stroke="#111" stroke-width="1.2"/><path d="M0,12 H9 M0,18 H9 M31,12 H40 M31,18 H40 M17,0 V4 M23,0 V4 M17,30 V26 M23,30 V26" stroke="#111" stroke-width="1.1"/>'
+  };
+  let tplKind='cruce';
+  const tplVal=(k,def)=>{ const el=$('tpl_'+k); const v=el?parseNum(el.value):NaN; return isNaN(v)?def:v; };
+  function renderTplPanel(){
+    const g=$('tplGrid'); g.innerHTML='';
+    Object.entries(TPL).forEach(([k,t])=>{ const b=document.createElement('button'); b.type='button'; b.className='tplbtn'+(k===tplKind?' active':''); b.innerHTML='<svg viewBox="0 0 40 30" preserveAspectRatio="none">'+TPL_ICON[k]+'</svg><span>'+t.name+'</span>'; b.addEventListener('click',()=>{ tplKind=k; renderTplPanel(); }); g.appendChild(b); });
+    const t=TPL[tplKind]; let h='';
+    t.params.forEach(([k,lbl,def])=>{ h+='<div class="tpl-param"><span>'+lbl+'</span><span><input type="text" inputmode="decimal" id="tpl_'+k+'" value="'+String(def).replace('.',',')+'"> m</span></div>'; });
+    if(t.orient) h+='<div class="tpl-param"><span>Orientación</span><select id="tpl_rot">'+t.orient.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></div>';
+    $('tplParams').innerHTML=h;
+    $('tplParams').querySelectorAll('input,select').forEach(el=>el.addEventListener('input', updateTplHint));
+    updateTplHint();
+  }
+  function tplCoreMeters(){ // medio ancho que necesita la plantilla, en metros
+    const v=tplVal;
+    if(tplKind==='calle') return v('calz',8)/2+v('ver',3)+1;
+    if(tplKind==='cruce'||tplKind==='te') return v('calz',8)/2+v('ver',3)+v('och',3)+3;
+    if(tplKind==='ruta') return v('calz',7.3)/2+v('banq',2.5)+v('alam',6)+1;
+    return v('isleta',6)+v('anillo',8)+2;
+  }
+  function updateTplHint(){
+    const m=metersPerSquare(), need=tplCoreMeters()*mmPerM(), fits=need<=88;
+    $('tplHint').innerHTML='Escala actual '+escTxt(m)+' (1 cuadradito = '+fmtM(m)+').'+(fits?'':'<br><span style="color:#f2b134;">⚠️ Con esta escala no entra bien en la hoja: para calles conviene 1:200 o 1:250.</span>')+'<br>Cada línea queda editable. Conviene insertarla antes de dibujar lo demás; Ctrl+Z la quita.';
+  }
+  function buildTemplate(kind, rot){
+    const K=mmPerM(), v=tplVal, out={walls:[],lines:[],texts:[]};
+    const vert=(rot===90||rot===270), hx=vert?90:95, hy=vert?95:90; // medio ancho/alto disponible en coordenadas propias
+    const W=(pts,sw)=>out.walls.push({pts,sw:sw||0.8}), Ln=(x1,y1,x2,y2,lt,sw)=>out.lines.push({x1,y1,x2,y2,lt,sw}), Tx=(x,y,c,r,fs,b)=>out.texts.push({x,y,c,r:r||0,fs:fs||3,b:b!==false});
+    const arc=(cx,cy,r,a0,a1,n)=>{ const p=[]; for(let i=0;i<=n;i++){ const a=(a0+(a1-a0)*i/n)*Math.PI/180; p.push([cx+r*Math.cos(a), cy+r*Math.sin(a)]); } return p; };
+    const corner=(sx,sy,c,ver,R,och)=>{ // cordón con radio de giro y línea municipal con ochava, cuadrante (sx,sy)
+      const cx=sx*c, cy=sy*c, ex=sx*hx, ey=sy*hy;
+      if(Math.abs(ex)<=Math.abs(cx)+0.5 || Math.abs(ey)<=Math.abs(cy)+0.5) return;
+      if(R>0.05){ const ac=[cx+sx*R, cy+sy*R]; let a0=Math.atan2(cy-ac[1], cx+sx*R-ac[0])*180/Math.PI, a1=Math.atan2(cy+sy*R-ac[1], cx-ac[0])*180/Math.PI; let d=a1-a0; if(d>180) d-=360; if(d<-180) d+=360; W([[ex,cy]].concat(arc(ac[0],ac[1],R,a0,a0+d,8)).concat([[cx,ey]])); }
+      else W([[ex,cy],[cx,cy],[cx,ey]]);
+      const mx=cx+sx*ver, my=cy+sy*ver;
+      if(Math.abs(ex)>Math.abs(mx)+0.5 && Math.abs(ey)>Math.abs(my)+0.5) W(och>0.05 ? [[ex,my],[mx+sx*och,my],[mx,my+sy*och],[mx,ey]] : [[ex,my],[mx,my],[mx,ey]], 0.5);
+    };
+    if(kind==='calle'){
+      const c=v('calz',8)/2*K, ver=v('ver',3)*K;
+      W([[-hx,-c],[hx,-c]]); W([[-hx,c],[hx,c]]); if(c+ver<hy){ W([[-hx,-c-ver],[hx,-c-ver]],0.5); W([[-hx,c+ver],[hx,c+ver]],0.5); }
+      Ln(-hx,0,hx,0,'dashed',0.3); Tx(-hx*0.5,-c/2,'CALLE ...'); if(ver>=5){ Tx(hx*0.5,-c-ver/2,'Vereda',0,2.4,false); Tx(hx*0.5,c+ver/2,'Vereda',0,2.4,false); }
+    } else if(kind==='cruce' || kind==='te'){
+      const c=v('calz',8)/2*K, ver=v('ver',3)*K, R=v('radio',2)*K, och=v('och',3)*K;
+      if(kind==='cruce'){ [-1,1].forEach(sx=>[-1,1].forEach(sy=>corner(sx,sy,c,ver,R,och))); Ln(0,-hy,0,-c-1,'dashed',0.3); }
+      else { W([[-hx,-c],[hx,-c]]); if(c+ver<hy) W([[-hx,-c-ver],[hx,-c-ver]],0.5); [-1,1].forEach(sx=>corner(sx,1,c,ver,R,och)); }
+      if(kind==='cruce'){ Ln(-hx,0,-c-1,0,'dashed',0.3); Ln(c+1,0,hx,0,'dashed',0.3); } else Ln(-hx,0,hx,0,'dashed',0.3);
+      Ln(0,c+1,0,hy,'dashed',0.3);
+      Tx(-hx*0.6,-c/2,kind==='te'?'AVENIDA ...':'CALLE ...'); Tx(c/2,hy*0.62,'CALLE ...',-90);
+    } else if(kind==='ruta'){
+      const c=v('calz',7.3)/2*K, b=v('banq',2.5)*K, a=v('alam',6)*K;
+      W([[-hx,-c],[hx,-c]]); W([[-hx,c],[hx,c]]);
+      if(b>0.05){ Ln(-hx,-c-b,hx,-c-b,null,0.35); Ln(-hx,c+b,hx,c+b,null,0.35); if(b>=4){ Tx(0,-c-b/2,'Banquina',0,2.4,false); Tx(0,c+b/2,'Banquina',0,2.4,false); } }
+      if(a>0.05 && c+b+a<hy){ Ln(-hx,-c-b-a,hx,-c-b-a,'dotted',0.4); Ln(-hx,c+b+a,hx,c+b+a,'dotted',0.4); Tx(hx*0.55,-c-b-a-2.5,'Alambrado',0,2.4,false); }
+      Ln(-hx,0,hx,0,'dashed',0.3); Tx(-hx*0.55,-c/2,'← Hacia ...',0,2.6,false); Tx(hx*0.55,c/2,'Hacia ... →',0,2.6,false);
+      const ty=Math.min(hy-6, c+b+(a>0.05?a:0)+6); Tx(0,ty,'RUTA N° ...  —  KM ...',0,3.2);
+    } else if(kind==='rotonda'){
+      const Ri=v('isleta',6)*K, Ro=Ri+v('anillo',8)*K, hw=v('acceso',7)/2*K;
+      if(!(hw<Ro*0.9) || Ri<=0){ alert('Revisá las medidas: el ancho de los accesos tiene que ser menor que el diámetro de la rotonda.'); return null; }
+      const ang=Math.asin(hw/Ro)*180/Math.PI, dx=Ro*Math.cos(ang*Math.PI/180);
+      for(let q=0;q<4;q++) W(arc(0,0,Ro,q*90+ang,(q+1)*90-ang,14));
+      W(arc(0,0,Ri,0,360,40));
+      [-1,1].forEach(sg=>{ W([[sg*dx,-hw],[sg*hx,-hw]]); W([[sg*dx,hw],[sg*hx,hw]]); W([[-hw,sg*dx],[-hw,sg*hy]]); W([[hw,sg*dx],[hw,sg*hy]]); Ln(sg*(Ro+1),0,sg*hx,0,'dashed',0.3); Ln(0,sg*(Ro+1),0,sg*hy,'dashed',0.3); });
+      if(Ri>=8) Tx(0,0,'Isleta',0,2.6,false); Tx(-(Ro+hx)/2,-hw-3,'CALLE ...',0,2.8); Tx(hw+3,(Ro+hy)/2,'CALLE ...',-90,2.8);
+    }
+    // girar y ubicar en el centro de la hoja
+    const a=rot*Math.PI/180, ca=Math.round(Math.cos(a)), sa=Math.round(Math.sin(a)), M=(x,y)=>[r3(95+x*ca-y*sa), r3(90+x*sa+y*ca)];
+    const nr=r=>{ let t=((r+rot)%360+360)%360; if(t>=90 && t<270) t-=180; else if(t>=270) t-=360; return t; }; // textos verticales se leen de abajo hacia arriba
+    return {
+      walls: out.walls.map(w=>({id:uid('wl'), points:w.pts.map(([x,y])=>{ const [X,Y]=M(x,y); return {x:X,y:Y}; }), strokeWidth:w.sw})),
+      lines: out.lines.map(l=>{ const [x1,y1]=M(l.x1,l.y1), [x2,y2]=M(l.x2,l.y2); const o={id:uid('ln'),x1,y1,x2,y2}; if(l.lt) o.lineType=l.lt; if(l.sw) o.strokeWidth=l.sw; return o; }),
+      texts: out.texts.map(t=>{ const [x,y]=M(t.x,t.y); return {id:uid('tx'), x, y, rot:nr(t.r), fontSize:t.fs, content:t.c, bold:t.b, italic:false, underline:false}; })
+    };
+  }
+  $('btn_tpl_toggle').addEventListener('click', ()=>{ const p=$('tplPanel'), open=p.style.display==='none'; p.style.display=open?'block':'none'; $('btn_tpl_toggle').textContent='🛣️ Plantillas de escenario '+(open?'▴':'▾'); if(open) renderTplPanel(); });
+  $('btn_tpl_insert').addEventListener('click', ()=>{
+    for(const [k] of TPL[tplKind].params){ const el=$('tpl_'+k); if(el && (isNaN(parseNum(el.value)) || parseNum(el.value)<0)){ el.style.borderColor='#e05252'; el.focus(); return; } }
+    if(state.sinEscala && !confirm('El plano está marcado "Sin escala". La plantilla se dibuja con la escala '+escTxt(metersPerSquare())+'. ¿Insertarla igual?')) return;
+    if(tplCoreMeters()*mmPerM()>88 && !confirm('Con la escala '+escTxt(metersPerSquare())+' esta plantilla no entra bien en la hoja (para calles conviene 1:200 o 1:250).\n\n¿Insertarla igual?')) return;
+    const rot=$('tpl_rot')?parseInt($('tpl_rot').value,10):0;
+    const t=buildTemplate(tplKind, rot); if(!t) return;
+    state.walls.push(...t.walls); state.lines.push(...t.lines); state.texts.push(...t.texts);
+    selectedId=null; render(); scheduleHistoryPush();
+    toast('Plantilla insertada. Doble clic en "CALLE ..." para escribir el nombre. Ctrl+Z la quita.');
+  });
+
   function applyViewBox(){ const v=state.view; svg.setAttribute('viewBox', v.x+' '+v.y+' '+v.w+' '+v.h); $('zoomLabel').textContent=Math.round((VIEW_INIT.w/v.w)*100)+'%'; }
   $('zoomIn').addEventListener('click', ()=>{ const r=svg.getBoundingClientRect(); const before=svgPoint({clientX:r.left+r.width/2, clientY:r.top+r.height/2}); const factor=1.2; const nw=Math.max(10, Math.min(900, state.view.w/factor)); const nh=nw*(VIEW_INIT.h/VIEW_INIT.w); const fx=(before.x-state.view.x)/state.view.w; const fy=(before.y-state.view.y)/state.view.h; state.view.w=nw; state.view.h=nh; state.view.x=before.x-fx*nw; state.view.y=before.y-fy*nh; applyViewBox(); });
   $('zoomOut').addEventListener('click', ()=>{ const r=svg.getBoundingClientRect(); const before=svgPoint({clientX:r.left+r.width/2, clientY:r.top+r.height/2}); const factor=1/1.2; const nw=Math.max(10, Math.min(900, state.view.w/factor)); const nh=nw*(VIEW_INIT.h/VIEW_INIT.w); const fx=(before.x-state.view.x)/state.view.w; const fy=(before.y-state.view.y)/state.view.h; state.view.w=nw; state.view.h=nh; state.view.x=before.x-fx*nw; state.view.y=before.y-fy*nh; applyViewBox(); });
@@ -1326,7 +1686,7 @@
       const pts=[{x:o.x,y:o.y,t:'nw'},{x:o.x+o.w/2,y:o.y,t:'n'},{x:o.x+o.w,y:o.y,t:'ne'},{x:o.x+o.w,y:o.y+o.h/2,t:'e'},{x:o.x+o.w,y:o.y+o.h,t:'se'},{x:o.x+o.w/2,y:o.y+o.h,t:'s'},{x:o.x,y:o.y+o.h,t:'sw'},{x:o.x,y:o.y+o.h/2,t:'w'}];
       const cx=o.x+o.w/2, cy=o.y+o.h/2;
       let h='<g transform="rotate('+(o.rot||0)+' '+cx+' '+cy+')">';
-      h+='<line x1="'+cx+'" y1="'+o.y+'" x2="'+cx+'" y2="'+(o.y-6)+'" stroke="#2563eb" stroke-width="0.4"/>';
+      h+='<line x1="'+cx+'" y1="'+o.y+'" x2="'+cx+'" y2="'+(o.y-6)+'" stroke="#2563eb" stroke-width="0.4" style="pointer-events:none;"/>';
       h+='<circle data-id="'+o.id+'" data-handle-sub="zrot" cx="'+cx+'" cy="'+(o.y-6)+'" r="1.5" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:grab;pointer-events:all;"><title>Girar</title></circle>';
       pts.forEach(pt=>{ h+='<rect data-id="'+o.id+'" data-handle-sub="'+pt.t+'" x="'+(pt.x-HS)+'" y="'+(pt.y-HS)+'" width="'+(HS*2)+'" height="'+(HS*2)+'" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:'+((o.rot||0)%180===0?handleCursor(pt.t):'move')+';pointer-events:all;"/>'; });
       layer.innerHTML+=h+'</g>';
@@ -1342,11 +1702,15 @@
       layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="rot" cx="'+hx+'" cy="'+hy+'" r="1.5" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:grab;pointer-events:all;"><title>Arrastrar hasta la evidencia</title></circle>';
       const sx=o.x+r*Math.cos(rad+Math.PI/2)*1.3, sy=o.y+r*Math.sin(rad+Math.PI/2)*1.3;
       layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="size" cx="'+sx+'" cy="'+sy+'" r="'+HS+'" fill="#3dbb6f" stroke="#fff" stroke-width="0.5" style="cursor:nwse-resize;pointer-events:all;"><title>Tamaño</title></circle>';
+    } else if(selectedId.kind==='point' && isRealVeh(o)){
+      const R=o.realL*mmPerM()/2+3, rad=(o.rot||0)*Math.PI/180, hx=o.x+R*Math.cos(rad), hy=o.y+R*Math.sin(rad);
+      layer.innerHTML+='<line x1="'+o.x+'" y1="'+o.y+'" x2="'+hx+'" y2="'+hy+'" stroke="#2563eb" stroke-width="0.5" style="pointer-events:none;"/>';
+      layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="rot" cx="'+hx+'" cy="'+hy+'" r="1.5" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:grab;pointer-events:all;"><title>Girar</title></circle>';
     } else if(selectedId.kind==='point'){
       const sc=state.iconScale*(o.scale||1); const R=6*sc;
       const rad=(o.rot||0)*Math.PI/180;
       const hx=o.x+R*Math.cos(rad), hy=o.y+R*Math.sin(rad);
-      layer.innerHTML+='<line x1="'+o.x+'" y1="'+o.y+'" x2="'+hx+'" y2="'+hy+'" stroke="#2563eb" stroke-width="0.5"/>';
+      layer.innerHTML+='<line x1="'+o.x+'" y1="'+o.y+'" x2="'+hx+'" y2="'+hy+'" stroke="#2563eb" stroke-width="0.5" style="pointer-events:none;"/>';
       layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="rot" cx="'+hx+'" cy="'+hy+'" r="1.5" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:grab;pointer-events:all;"/>';
       const sx=o.x+R*Math.cos(rad+Math.PI/2), sy=o.y+R*Math.sin(rad+Math.PI/2);
       layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="size" cx="'+sx+'" cy="'+sy+'" r="'+HS+'" fill="#3dbb6f" stroke="#fff" stroke-width="0.5" style="cursor:nwse-resize;pointer-events:all;"/>';
@@ -1354,7 +1718,7 @@
       const R=(o.fontSize||4)+4;
       const rad=(o.rot||0)*Math.PI/180;
       const hx=o.x+R*Math.cos(rad), hy=o.y+R*Math.sin(rad);
-      layer.innerHTML+='<line x1="'+o.x+'" y1="'+o.y+'" x2="'+hx+'" y2="'+hy+'" stroke="#2563eb" stroke-width="0.5"/>';
+      layer.innerHTML+='<line x1="'+o.x+'" y1="'+o.y+'" x2="'+hx+'" y2="'+hy+'" stroke="#2563eb" stroke-width="0.5" style="pointer-events:none;"/>';
       layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="rot" cx="'+hx+'" cy="'+hy+'" r="1.5" fill="#2563eb" stroke="#fff" stroke-width="0.5" style="cursor:grab;pointer-events:all;"/>';
       const sx=o.x+R*Math.cos(rad+Math.PI/2), sy=o.y+R*Math.sin(rad+Math.PI/2);
       layer.innerHTML+='<circle data-id="'+o.id+'" data-handle-sub="size" cx="'+sx+'" cy="'+sy+'" r="'+HS+'" fill="#3dbb6f" stroke="#fff" stroke-width="0.5" style="cursor:nwse-resize;pointer-events:all;"/>';
@@ -1473,7 +1837,9 @@
         const ext2 = '<line x1="'+(d.x2-nxp*extLen)+'" y1="'+(d.y2-nyp*extLen)+'" x2="'+(d.x2+nxp*extLen)+'" y2="'+(d.y2+nyp*extLen)+'" stroke="#999" stroke-width="0.2" style="pointer-events:none;"/>';
         const labelMoved = Math.abs(lox)>1.5 || Math.abs(loy+3)>1.5;
         const leader = labelMoved ? '<line x1="'+mx+'" y1="'+my+'" x2="'+lx+'" y2="'+ly+'" stroke="#bbb" stroke-width="0.15" stroke-dasharray="0.5 0.8" style="pointer-events:none;"/>' : '';
-        const textHtml = d.hideLabel ? '' : '<rect data-id="'+d.id+'" data-kind="dimlabel" x="'+(lx-7)+'" y="'+(ly-4)+'" width="14" height="4" fill="#fff" stroke="#ccd" stroke-width="0.15" opacity="0.9" style="cursor:move;pointer-events:all;"/><text x="'+lx+'" y="'+(ly-0.8)+'" font-size="2.8" text-anchor="middle" style="pointer-events:none;">'+esc(d.label)+'</text>';
+        const dimTxt = d.auto ? fmtM(Math.hypot(ddx,ddy)/mmPerM()) : (d.label||'');
+        const lw = Math.max(14, dimTxt.length*1.7+3);
+        const textHtml = d.hideLabel ? '' : '<rect data-id="'+d.id+'" data-kind="dimlabel" x="'+(lx-lw/2)+'" y="'+(ly-4)+'" width="'+lw+'" height="4" fill="#fff" stroke="#ccd" stroke-width="0.15" opacity="0.9" style="cursor:move;pointer-events:all;"/><text x="'+lx+'" y="'+(ly-0.8)+'" font-size="2.8" text-anchor="middle" style="pointer-events:none;">'+esc(dimTxt)+'</text>';
         
         g.innerHTML =
           '<line x1="'+d.x1+'" y1="'+d.y1+'" x2="'+d.x2+'" y2="'+d.y2+'" stroke="rgba(0,0,0,0.001)" stroke-width="4" style="cursor:move;pointer-events:stroke;"/>'+
@@ -1504,11 +1870,19 @@
           }
         }
         const fx=p.flipX?-1:1, fy=p.flipY?-1:1, hit=6*Math.max(sc,0.7);
-        const isOpening=OPENINGS.has(p.type);
+        const isOpening=OPENINGS.has(p.type), realV=isRealVeh(p);
         // aberturas: se dibujan al tamaño pedido sin engordar; resto: escala con trazo que crece moderado
-        const iconBody = isOpening ? '<g transform="scale('+fx+','+fy+')" style="pointer-events:none;">'+iconSvg(p.type, sc)+'</g>'
+        let iconBody, vL=0, vW=0;
+        if(realV){
+          const bb=iconBBox(p.type); vL=p.realL*mmPerM(); vW=p.realW*mmPerM();
+          const sx=vL/bb.w, sy=vW/bb.h, sw=Math.sqrt(sx*sy);
+          iconBody='<g transform="scale('+fx+','+fy+')" style="pointer-events:none;"><g transform="scale('+sx+','+sy+') translate('+(-bb.cx)+','+(-bb.cy)+')">'+iconSvg(p.type).replace(/stroke-width="([\d.]+)"/g,(m,v)=>'stroke-width="'+(+v/sw).toFixed(4)+'"')+'</g></g>';
+        } else iconBody = isOpening ? '<g transform="scale('+fx+','+fy+')" style="pointer-events:none;">'+iconSvg(p.type, sc)+'</g>'
           : '<g transform="scale('+(sc*fx)+','+(sc*fy)+')" style="pointer-events:none;">'+(sc===1?iconSvg(p.type):iconSvg(p.type).replace(/stroke-width="([\d.]+)"/g,(m,v)=>'stroke-width="'+(+v/Math.sqrt(sc)).toFixed(3)+'"'))+'</g>';
-        const hitBox = (p.type==='ventana'||p.type==='ventana_balcon'||p.type==='porton') ? [-4.5*sc,-3,9*sc,6.5] : [-hit,-hit,hit*2,hit*2];
+        const hitBox = realV ? [-vL/2-1,-vW/2-1,vL+2,vW+2] : (p.type==='ventana'||p.type==='ventana_balcon'||p.type==='porton') ? [-4.5*sc,-3,9*sc,6.5] : [-hit,-hit,hit*2,hit*2];
+        if(realV && p.rotulo){ const tx=vL/2+1.5, ty=-vW/2-1; letterSvg = p.circleLetter
+          ? '<g transform="rotate('+(-(p.rot||0))+')"><circle cx="'+tx+'" cy="'+ty+'" r="2.5" fill="#fff" stroke="#111" stroke-width="0.3" style="pointer-events:none;"/><text x="'+tx+'" y="'+ty+'" font-size="3" font-weight="bold" text-anchor="middle" dominant-baseline="central" style="pointer-events:none;">'+esc(p.rotulo)+'</text></g>'
+          : '<text x="'+tx+'" y="'+ty+'" font-size="3" font-weight="bold" transform="rotate('+(-(p.rot||0))+')" style="pointer-events:none;">'+esc(p.rotulo)+'</text>'; }
         g.innerHTML =
           '<rect x="'+hitBox[0]+'" y="'+hitBox[1]+'" width="'+hitBox[2]+'" height="'+hitBox[3]+'" fill="rgba(0,0,0,0.001)" stroke="none" style="cursor:move;pointer-events:all;"/>'+
           iconBody+
@@ -1742,8 +2116,8 @@
   function renderFirma(){ $('out_nombre_disp').value=$('f_nombre').value; $('out_grado_disp').textContent=$('f_grado').value+($('f_legajo').value?(' — Leg. '+$('f_legajo').value):''); }
   function updateFooter(){ const email=$('cfg_email').value.trim() || 'cientifica@ejemplo.gob.ar'; $('footerStrip').textContent='SGPlan  · '+($('cfg_delegacion').value.trim()||'Delegación Departamental de Policía Científica')+' · '+($('cfg_seccion').value.trim()||'Sección Planimetría Pericial')+' · '+email; }
   function updateHeaderInst(){ $('out_delegacion').textContent=$('cfg_delegacion').value.trim()||'Delegación Departamental de Policía Científica'; $('out_seccion').textContent=$('cfg_seccion').value.trim()||'Sección Planimetría Pericial'; }
-  $('f_escala').addEventListener('change', ()=>{ $('customscalewrap').style.display=$('f_escala').value==='custom'?'block':'none'; render(); });
-  $('f_customscale').addEventListener('input', ()=>{ const v=parseFloat($('f_customscale').value); if(isNaN(v)||v<0.1){ $('f_customscale').value=0.1; } render(); });
+  $('f_escala').addEventListener('change', ()=>{ $('customscalewrap').style.display=$('f_escala').value==='custom'?'block':'none'; onScaleChanged(); });
+  $('f_customscale').addEventListener('change', ()=>{ const v=parseFloat($('f_customscale').value); if(isNaN(v)||v<0.1){ $('f_customscale').value=0.1; } onScaleChanged(); });
   $('f_north').addEventListener('input', ()=>{ state.north=parseInt($('f_north').value)||0; render(); });
     $('toggle_sin_escala').addEventListener('change', (e)=>{
       state.sinEscala = e.target.checked;
@@ -1757,10 +2131,10 @@
 
   let history=[], historyIndex=-1, historyTimer=null;
   const MAX_HISTORY=60;
-  function snapshot(){ return JSON.stringify({points:state.points, zones:state.zones, dims:state.dims, walls:state.walls, lines:state.lines, curves:state.curves, texts:state.texts, baseline:state.baseline, counter:state.counter, zoneCounter:state.zoneCounter, lastLabel:state.lastLabel, sinEscala:state.sinEscala}); }
+  function snapshot(){ return JSON.stringify({points:state.points, zones:state.zones, dims:state.dims, walls:state.walls, lines:state.lines, curves:state.curves, texts:state.texts, baseline:state.baseline, counter:state.counter, zoneCounter:state.zoneCounter, lastLabel:state.lastLabel, sinEscala:state.sinEscala, escala:$('f_escala').value, escalaLibre:$('f_customscale').value}); }
   function pushHistory(){ isDirty=true; const s=snapshot(); if(history[historyIndex]===s) return; history=history.slice(0, historyIndex+1); history.push(s); if(history.length>MAX_HISTORY) history.shift(); historyIndex=history.length-1; updateUndoRedo(); }
   function scheduleHistoryPush(){ isDirty=true; if(historyTimer) clearTimeout(historyTimer); historyTimer=setTimeout(()=>{ pushHistory(); historyTimer=null; }, 500); }
-  function restoreDrawing(snap){ const d=JSON.parse(snap); state.points=d.points; state.zones=d.zones; state.dims=d.dims; state.walls=d.walls; state.lines=d.lines||[]; state.curves=d.curves||[]; state.texts=d.texts||[]; state.baseline=d.baseline; state.counter=d.counter; state.zoneCounter=d.zoneCounter; state.lastLabel=d.lastLabel||''; state.sinEscala = d.sinEscala || false; if($('toggle_sin_escala')) $('toggle_sin_escala').checked = state.sinEscala; selectedId=null; render(); }
+  function restoreDrawing(snap){ const d=JSON.parse(snap); state.points=d.points; state.zones=d.zones; state.dims=d.dims; state.walls=d.walls; state.lines=d.lines||[]; state.curves=d.curves||[]; state.texts=d.texts||[]; state.baseline=d.baseline; state.counter=d.counter; state.zoneCounter=d.zoneCounter; state.lastLabel=d.lastLabel||''; state.sinEscala = d.sinEscala || false; if($('toggle_sin_escala')) $('toggle_sin_escala').checked = state.sinEscala; if(d.escala){ $('f_escala').value=d.escala; if(d.escalaLibre!=null) $('f_customscale').value=d.escalaLibre; $('customscalewrap').style.display=d.escala==='custom'?'block':'none'; } lastMps=metersPerSquare(); selectedId=null; render(); }
   function undo(){ if(historyTimer){ clearTimeout(historyTimer); historyTimer=null; pushHistory(); } if(historyIndex<=0) return; historyIndex--; restoreDrawing(history[historyIndex]); updateUndoRedo(); isDirty=true; }
   function redo(){ if(historyTimer){ clearTimeout(historyTimer); historyTimer=null; } if(historyIndex>=history.length-1) return; historyIndex++; restoreDrawing(history[historyIndex]); updateUndoRedo(); isDirty=true; }
   function updateUndoRedo(){ $('btn_undo').disabled=historyIndex<=0; $('btn_redo').disabled=historyIndex>=history.length-1; }
@@ -1773,8 +2147,13 @@
     const tag=(document.activeElement && document.activeElement.tagName) || '';
     const inField=(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT');
     if(evt.code==='Space' && !inField){ spaceDown=true; svg.style.cursor=state.calcoMoveMode?'move':'grab'; evt.preventDefault(); return; }
-    if(evt.key==='Escape'){ hidePopover(); if(activeTool==='wall'){ wallTemp=[]; updateWallPreview(); } if(activeTool==='curve'){ curveTemp=[]; updateCurvePreview(); } if(activeTool==='baseline'){ baselineTemp=null; $('baselineTempMarker').style.display='none'; activeTool='point'; document.querySelectorAll('#toolTabs button').forEach(x=>x.classList.toggle('active', x.dataset.tool==='point')); renderToolBody(); } selectedId=null; render(); return; }
+    if(evt.key==='Escape'){ hidePopover(); if(activeTool==='wall'){ if(wallTemp.length>=2) finishWall(); else { wallTemp=[]; updateWallPreview(); } } lineStart=null; updateMeasureUI(); if(document.activeElement && document.activeElement.closest && document.activeElement.closest('#measureBox')) document.activeElement.blur(); if(activeTool==='curve'){ curveTemp=[]; updateCurvePreview(); } if(activeTool==='baseline'){ baselineTemp=null; $('baselineTempMarker').style.display='none'; activeTool='point'; document.querySelectorAll('#toolTabs button').forEach(x=>x.classList.toggle('active', x.dataset.tool==='point')); renderToolBody(); } selectedId=null; render(); return; }
     if(inField) return;
+    // con el recuadro de medidas abierto, los números van al recuadro (no cambian de herramienta)
+    if(measureCtx() && !evt.ctrlKey && !evt.metaKey && !evt.altKey){
+      if(/^[0-9.,-]$/.test(evt.key)){ evt.preventDefault(); const el=$('mb_len'); el.focus({preventScroll:true}); el.value+=evt.key; updateMeasurePreview(); return; }
+      if(evt.key==='Enter'){ evt.preventDefault(); applyMeasure(); return; }
+    }
     if((evt.key==='Delete'||evt.key==='Backspace') && selectedId){ evt.preventDefault(); deleteItem(selectedId.id, selectedId.kind); return; }
     if((evt.ctrlKey||evt.metaKey) && evt.key.toLowerCase()==='z'){ evt.preventDefault(); if(evt.shiftKey) redo(); else undo(); return; }
     if((evt.ctrlKey||evt.metaKey) && evt.key.toLowerCase()==='y'){ evt.preventDefault(); redo(); return; }
@@ -1827,7 +2206,7 @@
         lugar: $('f_lugar').value, direccion: $('f_direccion').value, partido: $('f_partido').value,
         localidad: $('f_localidad').value, cria: $('f_cria').value, ufi: $('f_ufi').value,
         acta_prefix: $('f_acta_prefix').value, acta_mid: $('f_acta_mid').value, acta_anio: $('f_acta_anio').value,
-        fecha: $('f_fecha').value, gps: $('f_gps_combo').value, escala: $('f_escala').value,
+        fecha: $('f_fecha').value, gps: $('f_gps_combo').value, escala: $('f_escala').value, escalaLibre: $('f_customscale').value,
         norte: $('f_north').value
       },
       perito: { nombre: $('f_nombre').value, grado: $('f_grado').value, legajo: $('f_legajo').value },
@@ -1856,6 +2235,7 @@
   }
   function applyProject(data){
     const d=data.dibujo||{};
+    wallTemp=[]; curveTemp=[]; lineStart=null; updateWallPreview(); updateCurvePreview(); updateMeasureUI();
     state.points=d.points||[]; state.zones=d.zones||[]; state.dims=d.dims||[];
     state.walls=d.walls||[]; state.lines=d.lines||[]; state.curves=d.curves||[]; state.texts=d.texts||[];
     state.baseline=d.baseline||null; state.counter=d.counter||1; state.zoneCounter=d.zoneCounter||0;
@@ -1869,6 +2249,8 @@
     setv('f_gps_combo',e.gps);
     if(e.fecha) $('f_fecha').value=e.fecha;
     const esc_ = String(e.escala||'100'); $('f_escala').value = Array.from($('f_escala').options).some(o=>o.value===esc_) ? esc_ : '100';
+    if(e.escalaLibre!=null) $('f_customscale').value=e.escalaLibre;
+    lastMps=metersPerSquare();
     $('f_north').value = e.norte!=null && e.norte!=='' ? e.norte : '0'; state.north=parseInt($('f_north').value)||0;
     const pe=data.perito; if(pe){ setv('f_nombre',pe.nombre); setv('f_grado',pe.grado); setv('f_legajo',pe.legajo); }
     // imágenes (los proyectos viejos no las traen: se limpian para no mezclar casos)
@@ -1966,7 +2348,7 @@
 
   // ---- Registro de usuarios (misma planilla que SGVial, columna "Aplicación" = SGPlan) ----
   // Solo se envían los datos del perito, nunca datos de los hechos. Sin conexión queda pendiente y se reenvía solo.
-  const VERSION_APP='2.6';
+  const VERSION_APP='2.7';
   const URL_REGISTRO='https://script.google.com/macros/s/AKfycby8oxzNK3RZpBN1eZ6YP3r6RAO4GPFKmIM_7XyMU0EFtqZLBFd_y0AAJxRw_UyjUrjn/exec';
   const CLAVE_USUARIO=SP+'usuario', CLAVE_INGRESO=SP+'ultimoIngreso';
   const CAMPOS_REGISTRO={ jerarquia:'regJerarquia', nombre:'regNombre', legajo:'regLegajo', dependencia:'regDependencia', contacto:'regContacto' };
@@ -2079,6 +2461,7 @@
     // Ya no se usa el autoguardado con aviso al abrir: se borra cualquier borrador viejo
     try{ localStorage.removeItem(SP+'autosave'); }catch(e){}
 
+    lastMps=metersPerSquare();
     renderToolBody();
     applyViewBox();
     render();
