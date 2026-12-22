@@ -435,7 +435,7 @@
             <image id="refImageEl" x="0" y="0" width="0" height="0" opacity="0"></image>
             <rect id="gridRect" x="0" y="0" width="190" height="180" fill="url(#gridpat)" stroke="none"/>
             <g id="northGroup" transform="translate(180,10)"><g id="northArrow"><path d="M0,-4 L1.5,2 L0,0.5 L-1.5,2 Z" fill="#111"/></g><text x="0" y="-5" font-size="2.5" text-anchor="middle" font-weight="bold">NORTE</text></g>
-            <g id="baselineLayer"></g><g id="wallsLayer"></g><g id="linesLayer"></g><g id="curvesLayer"></g><g id="zonesLayer"></g><g id="cutsLayer"></g><g id="dimsLayer"></g><g id="pointsLayer"></g><g id="textsLayer"></g><g id="handlesLayer"></g>
+            <g id="baselineLayer"></g><g id="wallsLayer"></g><g id="linesLayer"></g><g id="curvesLayer"></g><g id="zonesLayer"></g><g id="cutsLayer"></g><g id="dimsLayer"></g><g id="pointsLayer"></g><g id="trajLayer"></g><g id="textsLayer"></g><g id="handlesLayer"></g>
             <polyline id="wallPreview" points="" fill="none" stroke="#2563eb" stroke-width="0.5" stroke-dasharray="1 1" style="display:none;"/>
             <line id="linePreview" x1="0" y1="0" x2="0" y2="0" stroke="#2563eb" stroke-width="0.5" stroke-dasharray="1 1" style="display:none;"/>
             <path id="curvePreview" d="" fill="none" stroke="#2563eb" stroke-width="0.5" stroke-dasharray="1 1" style="display:none;"/>
@@ -2363,7 +2363,13 @@
   function hitDistance(h, p){
     const kind=h.dataset.kind, o=findElement(h.dataset.id, kind==='dimlabel'?'dim':kind);
     if(!o) return 99;
-    if(kind==='line') return distToSeg(p,{x:o.x1,y:o.y1},{x:o.x2,y:o.y2});
+    if(kind==='line'){
+      const d=distToSeg(p,{x:o.x1,y:o.y1},{x:o.x2,y:o.y2});
+      if(!o.traj) return d;
+      // una trayectoria se puede elegir aunque pase sobre un vehículo; en sus extremos ganan los orificios
+      const vx=o.x2-o.x1, vy=o.y2-o.y1, L2=vx*vx+vy*vy, t=L2?((p.x-o.x1)*vx+(p.y-o.y1)*vy)/L2:0, e=2/(Math.sqrt(L2)||1);
+      return (t>e && t<1-e && d<1.5) ? d-1.5 : Math.max(d,0.01);
+    }
     if(kind==='wall'){ let d=Infinity; for(let i=0;i<o.points.length-1;i++) d=Math.min(d, distToSeg(p,o.points[i],o.points[i+1])); return d; }
     if(kind==='curve'){
       const el=h.matches('path')?h:h.querySelector('path'); let d=Infinity;
@@ -2729,7 +2735,7 @@
 
     // Muros, líneas y curvas. Las blancas ("corte") van en una capa superior para tapar a las negras.
     const dashOf=o=> o.lineType==='dashed' ? ' stroke-dasharray="2 1.5"' : o.lineType==='dotted' ? ' stroke-dasharray="0.5 1.5"' : o.lineType==='dashdot' ? ' stroke-dasharray="3 1.5 0.5 1.5"' : '';
-    let wallsH='', linesH='', curvesH='', cutsH='';
+    let wallsH='', linesH='', curvesH='', cutsH='', trajH=''; // las trayectorias van sobre los vehículos
     const guide=(tag,geo)=>'<'+tag+' '+geo+' fill="none" stroke="#8fa0b5" stroke-width="0.2" stroke-dasharray="0.8 0.6" class="screen-only" style="pointer-events:none;"/>';
     if(state.visibility.walls){
       state.walls.forEach(w=>{
@@ -2741,7 +2747,7 @@
     }
     if(state.visibility.lines){
       state.lines.forEach(l=>{
-        if(l.traj){ linesH+=trajSvg(l,dashOf); return; }
+        if(l.traj){ trajH+=trajSvg(l,dashOf); return; }
         const geo='x1="'+l.x1+'" y1="'+l.y1+'" x2="'+l.x2+'" y2="'+l.y2+'"', white=l.color==='white';
         const h='<line '+geo+' stroke="rgba(0,0,0,0.001)" stroke-width="4" data-id="'+l.id+'" data-kind="line" style="cursor:move;pointer-events:stroke;"/>'+
           '<line '+geo+' stroke="'+(white?'#fff':'#111')+'" stroke-width="'+(l.strokeWidth||0.6)+'"'+dashOf(l)+' stroke-linecap="'+(white?'butt':'round')+'" style="pointer-events:none;"/>'+(white?guide('line',geo):'');
@@ -2756,7 +2762,7 @@
         if(white) cutsH+=h; else curvesH+=h;
       });
     }
-    $('wallsLayer').innerHTML=wallsH; $('linesLayer').innerHTML=linesH; $('curvesLayer').innerHTML=curvesH; $('cutsLayer').innerHTML=cutsH;
+    $('wallsLayer').innerHTML=wallsH; $('linesLayer').innerHTML=linesH; $('trajLayer').innerHTML=trajH; $('curvesLayer').innerHTML=curvesH; $('cutsLayer').innerHTML=cutsH;
 
     const zl=$('zonesLayer'); zl.innerHTML='';
     if(state.visibility.zones){
