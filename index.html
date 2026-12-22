@@ -183,6 +183,7 @@
     .searchlist, .popover, #helpBackdrop, #helpModal, #welcomeBackdrop, #welcomeModal, #regBackdrop, #regModal, #toast{display:none !important;}
     #refImageEl{display:none !important;}
     .ubic-box.paste-hover{outline:none; background:transparent;}
+    .ubic-box .placeholder{display:none !important;}
     /* ESCALA REAL: exactamente 190 x 180 mm, sin borde CSS (el marco lo dibuja el propio lienzo) para que 1 unidad = 1 mm */
     svg.plan{ max-height: 180mm !important; height: 180mm !important; width: 190mm !important; max-width: none !important; box-sizing: content-box !important; border: none !important; }
     .graf-grid { max-height: none !important; overflow: visible !important; }
@@ -455,7 +456,7 @@
 
 <div id="welcomeBackdrop"></div>
 <div id="welcomeModal">
-  <h2>Bienvenido a SGPlan v2.8</h2>
+  <h2>Bienvenido a SGPlan v2.9</h2>
   <p class="sub2">Generador de Planimetría Pericial · Sgto. Sánchez García</p>
   <p style="margin:0 0 4px;"><b>Cómo hacer un plano en 6 pasos:</b></p>
   <ol>
@@ -1035,6 +1036,7 @@
     if(angEl.value.trim()!=='' && isNaN(parseNum(angEl.value))){ angEl.classList.add('bad'); angEl.focus(); setTimeout(()=>angEl.classList.remove('bad'),900); return; }
     const h=measureHeading(ctx), Lmm=L*mmPerM();
     const pt={x:r3(ctx.last.x+Math.cos(h)*Lmm), y:r3(ctx.last.y+Math.sin(h)*Lmm), m:true};
+    estEspecial('Por medida', 'Dibujó por medida');
     if(ctx.kind==='wall'){ wallTemp.push(pt); updateWallPreview(); }
     else {
       const o={id:uid('ln'), x1:ctx.last.x, y1:ctx.last.y, x2:pt.x, y2:pt.y}; if(lineWhiteMode) o.color='white';
@@ -1703,6 +1705,7 @@
     const rot=$('tpl_rot')?parseInt($('tpl_rot').value,10):0;
     const t=buildTemplate(tplKind, rot); if(!t) return;
     state.walls.push(...t.walls); state.lines.push(...t.lines); state.texts.push(...t.texts);
+    estEspecial('Plantilla '+TPL[tplKind].name.charAt(0).toLowerCase()+TPL[tplKind].name.slice(1), 'Insertó una plantilla');
     selectedId=null; render(); scheduleHistoryPush();
     toast('Plantilla insertada. Doble clic en "CALLE ..." para escribir el nombre. Ctrl+Z la quita.');
   });
@@ -2192,11 +2195,11 @@
   let history=[], historyIndex=-1, historyTimer=null;
   const MAX_HISTORY=60;
   function snapshot(){ return JSON.stringify({points:state.points, zones:state.zones, dims:state.dims, walls:state.walls, lines:state.lines, curves:state.curves, texts:state.texts, baseline:state.baseline, counter:state.counter, zoneCounter:state.zoneCounter, lastLabel:state.lastLabel, sinEscala:state.sinEscala, escala:$('f_escala').value, escalaLibre:$('f_customscale').value}); }
-  function pushHistory(){ isDirty=true; const s=snapshot(); if(history[historyIndex]===s) return; history=history.slice(0, historyIndex+1); history.push(s); if(history.length>MAX_HISTORY) history.shift(); historyIndex=history.length-1; updateUndoRedo(); }
+  function pushHistory(){ isDirty=true; const s=snapshot(); if(history[historyIndex]===s) return; const base=historyIndex<0; history=history.slice(0, historyIndex+1); history.push(s); if(history.length>MAX_HISTORY) history.shift(); historyIndex=history.length-1; updateUndoRedo(); estCambio(base); }
   function scheduleHistoryPush(){ isDirty=true; if(historyTimer) clearTimeout(historyTimer); historyTimer=setTimeout(()=>{ pushHistory(); historyTimer=null; }, 500); }
   function restoreDrawing(snap){ const d=JSON.parse(snap); state.points=d.points; state.zones=d.zones; state.dims=d.dims; state.walls=d.walls; state.lines=d.lines||[]; state.curves=d.curves||[]; state.texts=d.texts||[]; state.baseline=d.baseline; state.counter=d.counter; state.zoneCounter=d.zoneCounter; state.lastLabel=d.lastLabel||''; state.sinEscala = d.sinEscala || false; if($('toggle_sin_escala')) $('toggle_sin_escala').checked = state.sinEscala; if(d.escala){ $('f_escala').value=d.escala; if(d.escalaLibre!=null) $('f_customscale').value=d.escalaLibre; $('customscalewrap').style.display=d.escala==='custom'?'block':'none'; } lastMps=metersPerSquare(); selectedId=null; render(); }
-  function undo(){ if(historyTimer){ clearTimeout(historyTimer); historyTimer=null; pushHistory(); } if(historyIndex<=0) return; historyIndex--; restoreDrawing(history[historyIndex]); updateUndoRedo(); isDirty=true; }
-  function redo(){ if(historyTimer){ clearTimeout(historyTimer); historyTimer=null; } if(historyIndex>=history.length-1) return; historyIndex++; restoreDrawing(history[historyIndex]); updateUndoRedo(); isDirty=true; }
+  function undo(){ if(historyTimer){ clearTimeout(historyTimer); historyTimer=null; pushHistory(); } if(historyIndex<=0) return; historyIndex--; restoreDrawing(history[historyIndex]); updateUndoRedo(); isDirty=true; estHistorial('Deshizo'); }
+  function redo(){ if(historyTimer){ clearTimeout(historyTimer); historyTimer=null; } if(historyIndex>=history.length-1) return; historyIndex++; restoreDrawing(history[historyIndex]); updateUndoRedo(); isDirty=true; estHistorial('Rehízo'); }
   function updateUndoRedo(){ $('btn_undo').disabled=historyIndex<=0; $('btn_redo').disabled=historyIndex>=history.length-1; }
   $('btn_undo').addEventListener('click', undo);
   $('btn_redo').addEventListener('click', redo);
@@ -2362,6 +2365,7 @@
       try { data = JSON.parse(evt.target.result); } catch(err) { alert('❌ Error: El archivo no es un proyecto válido de SGPlan.'); return; }
       if(!data || (!data.dibujo && !data.encabezado)){ alert('❌ Error: El archivo no es un proyecto válido de SGPlan.'); return; }
       try {
+        estReiniciar(true);
         applyProject(data);
         history = []; pushHistory(); updateUndoRedo(); isDirty=false;
         alert('✅ Proyecto cargado correctamente.');
@@ -2386,6 +2390,7 @@
   $('helpBackdrop').addEventListener('click', ()=>{ $('helpBackdrop').style.display='none'; $('helpModal').style.display='none'; });
   $('newPlanBtn').addEventListener('click', function() {
     if (!confirm('¿Estás seguro de que querés borrar todo y empezar un plano nuevo? Se perderán los datos actuales.')) return;
+    estReiniciar(false);
     const keepPerito = { nombre: $('f_nombre').value, grado: $('f_grado').value, legajo: $('f_legajo').value };
     const hoy=new Date();
     applyProject({
@@ -2409,7 +2414,7 @@
 
   // ---- Registro de usuarios (misma planilla que SGVial, columna "Aplicación" = SGPlan) ----
   // Solo se envían los datos del perito, nunca datos de los hechos. Sin conexión queda pendiente y se reenvía solo.
-  const VERSION_APP='2.8';
+  const VERSION_APP='2.9';
   const URL_REGISTRO='https://script.google.com/macros/s/AKfycby8oxzNK3RZpBN1eZ6YP3r6RAO4GPFKmIM_7XyMU0EFtqZLBFd_y0AAJxRw_UyjUrjn/exec';
   const CLAVE_USUARIO=SP+'usuario', CLAVE_INGRESO=SP+'ultimoIngreso';
   const CAMPOS_REGISTRO={ jerarquia:'regJerarquia', nombre:'regNombre', legajo:'regLegajo', dependencia:'regDependencia', contacto:'regContacto' };
@@ -2511,6 +2516,116 @@
   });
   window.addEventListener('online', ()=>{ sincronizarRegistro().then(()=>registrarIngreso()).catch(()=>{}); });
 
+  // ---- Estadísticas de uso (control de calidad): una fila por plano en la hoja "Planos" de la misma planilla ----
+  // Se anota si el plano se terminó, qué pasos tiene, cuánto se usó y con qué herramientas. Solo cantidades, sí/no y
+  // minutos: nunca datos del hecho, textos, medidas, el dibujo ni las imágenes. Sin conexión queda guardado en la PC
+  // y se manda después. Todo va protegido con try/catch: nunca interrumpe el dibujo.
+  const EST_COLA=SP+'estadisticas';
+  var est=null; // var (no let): pushHistory y los demás avisos pueden llamar antes de que exista
+  let estEnviando=false, estOtraVez=false, estUltimaAct=0, estUltimoGuardado=0, estTimer=null;
+  function estCuentas(){ return { w:state.walls.length, l:state.lines.length, cu:state.curves.length, s:state.points.length, c:state.dims.length, t:state.texts.length, z:state.zones.length }; }
+  function estNueva(cargado){
+    est={ idPlano:(crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2)), inicio:null, activoMs:0,
+      ultimo:cargado?'Cargó un proyecto':'', acciones:0, impresiones:0, guardado:false, deshacer:0, errores:0, error:'',
+      especiales:[], cargado:!!cargado, prev:estCuentas(), marcaT:0, sucio:false, v:0 };
+  }
+  const estVale=()=>!!est && (est.acciones>0 || est.errores>0); // abrir y cerrar sin hacer nada no se anota
+  function estEmpezar(){ if(!est.inicio){ est.inicio=new Date().toISOString(); est.activoMs=0; } }
+  function estAccion(txt, fija){ try{
+    if(!est) return;
+    estEmpezar(); est.acciones++; est.ultimo=txt; est.sucio=true; if(fija) est.marcaT=Date.now();
+    estGuardarPronto();
+  }catch(e){} }
+  function estEspecial(nombre, txt){ try{ if(!est) return; if(est.especiales.indexOf(nombre)<0) est.especiales.push(nombre); estAccion(txt, true); }catch(e){} }
+  // Desde pushHistory: según lo que cambió en el dibujo se anota "lo último que hizo"
+  function estCambio(base){ try{
+    if(!est) return;
+    const n=estCuentas(), p=est.prev; est.prev=n;
+    if(base) return; // plano nuevo o cargado: es el punto de partida, no una acción
+    if(Date.now()-est.marcaT<1500){ est.sucio=true; estGuardarPronto(); return; } // ya lo anotó la acción (plantilla, por medida...)
+    const sube=[['c','Colocó una cota'],['s','Colocó un símbolo'],['w','Dibujó un muro'],['l','Dibujó una línea'],['cu','Dibujó una curva'],['z','Dibujó una zona'],['t','Escribió un texto']].find(([k])=>n[k]>p[k]);
+    estAccion(sube ? sube[1] : Object.keys(n).some(k=>n[k]<p[k]) ? 'Borró un elemento' : 'Movió o editó un elemento');
+  }catch(e){} }
+  function estHistorial(txt){ try{ if(!est) return; if(txt==='Deshizo') est.deshacer++; est.prev=estCuentas(); estAccion(txt); }catch(e){} }
+  function estError(msg){ try{ if(!est) return; estEmpezar(); est.errores++; if(!est.error) est.error=String(msg||'Error').slice(0,150); est.sucio=true; estGuardarPronto(); }catch(e){} }
+  // Los 6 pasos del plano
+  function estPasos(){
+    const lleno=id=>!!($(id) && $(id).value.trim());
+    return {
+      encabezado: lleno('f_caratula') && (lleno('f_lugar') || lleno('f_direccion')) && lleno('f_fecha'),
+      ubicacion: !!state.ubicImg || lleno('f_gps_combo'),
+      dibujo: state.walls.length+state.lines.length+state.curves.length>0,
+      simbolos: state.points.length>0,
+      cotas: state.dims.length>0,
+      referencias: (state.points.some(p=>p.desc) || state.zones.some(z=>z.desc)) && state.points.every(p=>!p.rotulo || p.desc)
+    };
+  }
+  function estFoto(){
+    const n=estCuentas(), s=$('f_escala').value;
+    return { idPlano:est.idPlano, inicio:est.inicio, minutos:Math.round(est.activoMs/6000)/10, ultimo:est.ultimo, pasos:estPasos(),
+      muros:n.w+n.l+n.cu, simbolos:n.s, cotas:n.c, textos:n.t, zonas:n.z, impresiones:est.impresiones, guardado:est.guardado,
+      deshacer:est.deshacer, errores:est.errores, error:est.error, especiales:est.especiales.slice(), cargado:est.cargado,
+      escala: state.sinEscala ? 'Sin escala' : '1:'+(s==='custom' ? Math.round(metersPerSquare()*100) : s), v:++est.v };
+  }
+  // Cola en la PC: cada plano queda guardado hasta que la planilla confirma que lo recibió
+  function estCola(){ try{ const c=JSON.parse(lsGet(EST_COLA)||'{}'); return (c && typeof c==='object' && !Array.isArray(c)) ? c : {}; }catch(e){ return {}; } }
+  function estGuardar(){ try{
+    clearTimeout(estTimer); estTimer=null; estUltimoGuardado=Date.now();
+    if(!estVale() || location.protocol==='file:') return; // la copia descargada nunca envía: no se guarda nada
+    const c=estCola(); c[est.idPlano]=estFoto();
+    const ks=Object.keys(c);
+    if(ks.length>50) ks.sort((a,b)=>String(c[a].inicio).localeCompare(String(c[b].inicio))).slice(0, ks.length-50).forEach(k=>{ delete c[k]; });
+    lsSet(EST_COLA, JSON.stringify(c));
+  }catch(e){} }
+  function estGuardarPronto(){ if(!estTimer) estTimer=setTimeout(estGuardar, 2000); }
+  const estCuerpo=(u,f)=>Object.assign({ tipo:'plano', id:u.id, nombre:u.nombre||'', dependencia:u.dependencia||'' }, f);
+  async function estEnviar(){
+    if(estEnviando){ estOtraVez=true; return; }
+    estEnviando=true;
+    try{
+      do{
+        estOtraVez=false;
+        const u=regUsuario(); if(!u || !u.id) break;
+        for(const [k,f] of Object.entries(estCola())){
+          if(!(await regEnviar(estCuerpo(u,f)))) break;
+          const c=estCola(); if(c[k] && c[k].v===f.v){ delete c[k]; lsSet(EST_COLA, JSON.stringify(c)); }
+          if(est && k===est.idPlano && est.v===f.v) est.sucio=false;
+        }
+      }while(estOtraVez);
+    }catch(e){} finally{ estEnviando=false; }
+  }
+  function estAhora(){ estGuardar(); estEnviar(); }
+  // Al cerrar o cambiar de pestaña: envío rápido que el navegador termina aunque se cierre la página
+  function estBeacon(){ try{
+    if(!estVale() || !est.sucio) return; // sin cambios desde el último envío: la planilla ya tiene todo
+    estGuardar();
+    if(!navigator.onLine || location.protocol==='file:' || !navigator.sendBeacon) return;
+    const u=regUsuario(), f=estCola()[est.idPlano]; if(!u || !u.id || !f) return;
+    if(navigator.sendBeacon(URL_REGISTRO, JSON.stringify(Object.assign({ app:'SGPlan', version:VERSION_APP, plataforma:regPlataforma() }, estCuerpo(u,f))))) est.sucio=false;
+  }catch(e){} }
+  function estReiniciar(cargado){ try{ if(estVale()) estAhora(); estNueva(cargado); }catch(e){} }
+  // Minutos de uso: solo cuenta mientras se usa (cada pausa suma como máximo 1 minuto)
+  function estActividad(){
+    const t=Date.now();
+    if(est && est.inicio && estUltimaAct){ est.activoMs+=Math.min(Math.max(t-estUltimaAct,0), 60000); est.sucio=true; }
+    estUltimaAct=t;
+    if(estVale() && t-estUltimoGuardado>30000) estGuardarPronto();
+  }
+  ['pointerdown','keydown','wheel','input'].forEach(ev=>document.addEventListener(ev, estActividad, { capture:true, passive:true }));
+  document.addEventListener('pointermove', ()=>{ if(Date.now()-estUltimaAct>2000) estActividad(); }, { capture:true, passive:true });
+  window.addEventListener('error', e=>estError((e.message||'Error')+(e.lineno ? ' (línea '+e.lineno+')' : '')));
+  window.addEventListener('unhandledrejection', e=>estError('Promesa: '+((e.reason && e.reason.message) || e.reason || '')));
+  window.addEventListener('beforeprint', ()=>{ try{ if(!est) return; est.impresiones++; estAccion('Imprimió'); estAhora(); }catch(e){} });
+  $('btn_export').addEventListener('click', ()=>{ try{ if(!est) return; est.guardado=true; estAccion('Guardó el proyecto'); estAhora(); }catch(e){} });
+  $('toolTabs').addEventListener('click', e=>{ const b=e.target.closest('button[data-tool]'); if(b && b.dataset.tool!=='select') estAccion('Eligió la herramienta '+b.textContent.trim()); });
+  document.querySelector('[data-acc="enc"]').addEventListener('input', ()=>estAccion('Completó el encabezado'));
+  document.querySelector('[data-acc="esc"]').addEventListener('change', e=>{ const id=e.target.id||''; estAccion(id==='f_ubic'||id==='f_gps_combo' ? 'Cargó la ubicación' : id==='f_north' ? 'Giró el norte' : id.indexOf('ubic')>=0 ? 'Ajustó el mapa de ubicación' : 'Cambió la escala', true); });
+  document.querySelector('[data-acc="calco"]').addEventListener('change', e=>{ if(e.target.id==='f_refimg' && e.target.files && e.target.files.length) estEspecial('Croquis de fondo', 'Subió el croquis de fondo'); }, true);
+  document.addEventListener('paste', ()=>{ if(mouseOverUbic) estAccion('Pegó el mapa de ubicación', true); });
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') estBeacon(); });
+  window.addEventListener('pagehide', estBeacon);
+  window.addEventListener('online', ()=>{ estEnviar(); });
+
   (async function init(){
     const cfg=await loadConfig();
     applyConfigToUI(cfg);
@@ -2536,7 +2651,8 @@
     if(!usuarioReg){ usuarioReg=regDesdeSGVial(); if(usuarioReg) toast('Usamos tus datos de SGVial: no hace falta registrarte de nuevo'); }
     if(!usuarioReg) mostrarRegistro(true);
     else { completarPeritoDesdeUsuario(usuarioReg); showWelcomeIfFirstTime(); }
-    sincronizarRegistro().then(()=>registrarIngreso()).catch(()=>{});
+    estNueva(false);
+    sincronizarRegistro().then(()=>registrarIngreso()).catch(()=>{}).then(()=>estEnviar());
   })();
 
 })();
